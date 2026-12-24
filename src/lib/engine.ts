@@ -48,7 +48,7 @@ const ENGINE = String.raw`
     if (!root) return;
     var s = document.getElementById('rb-style');
     if (!s) { s = document.createElement('style'); s.id = 'rb-style'; root.appendChild(s); }
-    var css = BASE + (cfg.enabled ? cfg.css : '');
+    var css = BASE + (cfg.enabled ? cfg.css + (cfg.labelHide && cfg.labelHide.length ? '[data-rb-ad]{display:none!important}' : '') : '');
     if (s.textContent !== css) s.textContent = css;
   }
 
@@ -138,11 +138,30 @@ const ENGINE = String.raw`
     document.documentElement && document.documentElement.classList.remove('rb-ov');
   }
 
+  // Text of a label line. LinkedIn writes it twice, once for screen readers.
+  function labelText(e) {
+    var shown = e.querySelector('[aria-hidden="true"]') || e;
+    return (shown.textContent || '').replace(/[\s\u00a0]+/g, ' ').replace(/[ \u2022\u00b7]+$/, '').trim();
+  }
+
+  // Only the site's own ad marks or its label line count, never a name, headline
+  // or post text. Anything unfamiliar is left visible.
+  function isSponsored(n, t) {
+    if (n.matches(t.marked)) return true;
+    var header = n.querySelector(t.header); // the first one; later ones belong to a shared post
+    if (!header) return false;
+    var line = header.querySelector(t.label);
+    if (line) return /^Promoted( by \S.*)?$/.test(labelText(line));
+    var lines = header.querySelectorAll(t.fallback);
+    for (var k = 0; k < lines.length; k++) if (labelText(lines[k]) === 'Promoted') return true;
+    return false;
+  }
+
   function check() {
     ensureStyle();
     if (!cfg.enabled) { hideOverlay(); return; }
     var p = location.pathname;
-    var i, re;
+    var i, re, labelHide = cfg.labelHide || [];
 
     for (i = 0; i < cfg.redirects.length; i++) {
       var r = cfg.redirects[i];
@@ -163,19 +182,17 @@ const ENGINE = String.raw`
     }
     if (hit) showOverlay(hit); else hideOverlay();
 
-    for (i = 0; i < cfg.textHide.length; i++) {
-      var t = cfg.textHide[i];
-      var nodes = document.querySelectorAll(t.selector);
+    for (i = 0; i < labelHide.length; i++) {
+      var t = labelHide[i];
+      var nodes = document.querySelectorAll(t.marked + ',' + t.post);
       for (var j = 0; j < nodes.length; j++) {
         var n = nodes[j];
-        if (n.__rbChecked) continue;
-        var txt = n.innerText || '';
-        if (txt.length > 40) n.__rbChecked = true;
-        if (txt.indexOf(t.contains) !== -1) {
-          n.style.setProperty('display', 'none', 'important');
-          n.__rbChecked = true;
-          post({ type: 'blocked', rule: t.rule });
-        }
+        // Already hidden along with the post around it.
+        if (n.parentElement && n.parentElement.closest('[data-rb-ad]')) continue;
+        var ad = isSponsored(n, t);
+        if (ad === n.hasAttribute('data-rb-ad')) continue;
+        if (ad) { n.setAttribute('data-rb-ad', ''); post({ type: 'blocked', rule: t.rule }); }
+        else n.removeAttribute('data-rb-ad'); // the site reused the element for another post
       }
     }
 

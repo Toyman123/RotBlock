@@ -1,5 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
+import { dayKey, isToday } from './day';
 import { PLATFORM_LIST, PLATFORMS, defaultRules, type AppId, type FilterConfig } from './platforms';
 
 type AppSettings = { enabled: boolean; rules: Record<string, boolean> };
@@ -7,6 +9,8 @@ type AppSettings = { enabled: boolean; rules: Record<string, boolean> };
 type State = {
   apps: Record<AppId, AppSettings>;
   stats: { total: number; today: number; day: string; byApp: Record<AppId, number>; todayByApp: Record<AppId, number>;
+    /** Set when `day` is the phone's local day. Earlier versions saved the UTC day. */
+    localDay?: boolean;
     /** Opens through RotBlock, and times you backed out on the pause screen. */
     opens: Record<AppId, number>; opensToday: Record<AppId, number>;
     backouts: Record<AppId, number>; backoutsToday: Record<AppId, number> };
@@ -15,18 +19,22 @@ type State = {
 };
 
 const KEY = 'rotblock:v1';
-const todayKey = () => new Date().toISOString().slice(0, 10);
 
 const zero = (): Record<AppId, number> => ({ youtube: 0, instagram: 0, linkedin: 0 });
 
 const emptyStats = (): State["stats"] => ({
-  total: 0, today: 0, day: todayKey(), byApp: zero(), todayByApp: zero(),
+  total: 0, today: 0, day: dayKey(new Date()), localDay: true, byApp: zero(), todayByApp: zero(),
   opens: zero(), opensToday: zero(), backouts: zero(), backoutsToday: zero(),
 });
 
 /** Roll today counters over at midnight. */
-const freshDay = (st: State["stats"]): State["stats"] =>
-  st.day === todayKey() ? st : { ...st, day: todayKey(), today: 0, todayByApp: zero(), opensToday: zero(), backoutsToday: zero() };
+const freshDay = (st: State["stats"]): State["stats"] => {
+  const now = new Date();
+  const day = dayKey(now);
+  if (st.localDay && st.day === day) return st;
+  const next = { ...st, day, localDay: true };
+  return isToday(st.day, st.localDay, now) ? next : { ...next, today: 0, todayByApp: zero(), opensToday: zero(), backoutsToday: zero() };
+};
 
 const initial = (): State => ({
   apps: Object.fromEntries(
@@ -68,7 +76,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           }
           const ss = saved.stats;
           const stats = freshDay({
-            ...s.stats, ...ss,
+            ...s.stats, ...ss, localDay: ss ? ss.localDay : true,
             byApp: { ...zero(), ...ss?.byApp }, todayByApp: { ...zero(), ...ss?.todayByApp },
             opens: { ...zero(), ...ss?.opens }, opensToday: { ...zero(), ...ss?.opensToday },
             backouts: { ...zero(), ...ss?.backouts }, backoutsToday: { ...zero(), ...ss?.backoutsToday },
@@ -83,6 +91,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (loaded.current) AsyncStorage.setItem(KEY, JSON.stringify(state)).catch(() => {});
   }, [state]);
+
+  // Roll over while the app is open, or when it comes back to the front.
+  useEffect(() => {
+    const roll = () => setState((s) => {
+      const stats = freshDay(s.stats);
+      return stats === s.stats ? s : { ...s, stats };
+    });
+    const timer = setInterval(roll, 30_000);
+    const sub = AppState.addEventListener('change', roll);
+    return () => { clearInterval(timer); sub.remove(); };
+  }, []);
 
   const setRule = useCallback((id: AppId, key: string, value: boolean) => {
     setState((s) => ({ ...s, apps: { ...s.apps, [id]: { ...s.apps[id], rules: { ...s.apps[id].rules, [key]: value } } } }));
@@ -122,7 +141,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const configFor = useCallback(
-    (id: AppId): FilterConfig => ({ enabled: state.apps[id].enabled, ...PLATFORMS[id].build(state.apps[id].rules) }),
+    (id: AppId): FilterConfig => ({ enabled: state.apps[id].enabled, rules: state.apps[id].rules, ...PLATFORMS[id].build(state.apps[id].rules) }),
     [state.apps],
   );
 

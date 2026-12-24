@@ -1,15 +1,25 @@
 import { useEffect, useState } from 'react';
 import { IS_WEB } from './launch';
+import { dayKey, isToday } from './day';
 import type { AppId } from './platforms';
 import { BLOCKER_VERSION } from './version';
 
 export type BlockerStats = {
   day: string;
+  /** Set when `day` is the phone's local day. Blockers before 1.4.0 saved the UTC day. */
+  localDay?: boolean;
   total: number;
   today: number;
   byApp: Record<AppId, number>;
   todayByApp: Record<AppId, number>;
 };
+
+/** The counts are as of the last block, so start "today" over if the day has changed since. */
+function upToDate(s: BlockerStats): BlockerStats {
+  const now = new Date();
+  const today = { ...s, day: dayKey(now), localDay: true };
+  return isToday(s.day, s.localDay, now) ? today : { ...today, today: 0, todayByApp: { youtube: 0, instagram: 0, linkedin: 0 } };
+}
 
 export type BlockerInfo = { active: boolean; outdated: boolean; version: string | null; stats: BlockerStats | null };
 
@@ -24,7 +34,7 @@ function read(): BlockerInfo {
   let stats: BlockerStats | null = null;
   try {
     const raw = root.getAttribute('data-rotblock-stats');
-    if (raw) stats = JSON.parse(raw) as BlockerStats;
+    if (raw) stats = upToDate(JSON.parse(raw) as BlockerStats);
   } catch {}
   return { active: !!version, outdated: !!version && version !== BLOCKER_VERSION, version, stats };
 }

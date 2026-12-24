@@ -56,8 +56,7 @@ function useBlockStats() {
     const b = blocker.stats;
     const zero = { youtube: 0, instagram: 0, linkedin: 0 };
     if (!b) return { total: 0, today: 0, byApp: zero, todayByApp: zero };
-    const isToday = b.day === new Date().toISOString().slice(0, 10);
-    return { total: b.total, today: isToday ? b.today : 0, byApp: b.byApp, todayByApp: isToday ? b.todayByApp : zero };
+    return { total: b.total, today: b.today, byApp: b.byApp, todayByApp: b.todayByApp };
   }
   return { total: stats.total, today: stats.today, byApp: stats.byApp, todayByApp: stats.todayByApp };
 }
@@ -146,7 +145,7 @@ function HomeTab({ onOpen }: { onOpen: (p: Platform) => void }) {
         <Rise delay={100}>
           <Paper style={s.setupCard}>
             <Text style={s.setupTitle}>Update the blocker</Text>
-            <Text style={s.setupBody}>Yours still works. Installing it again gives YouTube, Instagram and LinkedIn the new look.</Text>
+            <Text style={s.setupBody}>Yours still works. Installing it again gets you the latest fixes.</Text>
             <View style={{ flexDirection: 'row', marginTop: 14 }}>
               <Button text="Update" onPress={() => router.push('/setup')} haptic="medium" />
             </View>

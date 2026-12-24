@@ -25,7 +25,23 @@ export type FilterConfig = {
     search?: string; // path template with %s
     links: { label: string; href: string }[];
   }[];
-  textHide: { selector: string; contains: string; rule: string }[];
+  /** Always empty. Blockers before 1.4.0 fail without it. */
+  textHide: never[];
+  /** Hide sponsored posts (see isSponsored in engine.ts). */
+  labelHide?: {
+    /** Elements the site itself marks as an ad. */
+    marked: string;
+    /** Posts whose header may carry a visible "Promoted" label. */
+    post: string;
+    header: string;
+    /** The line that holds an ordinary post's age, where ads say "Promoted". */
+    label: string;
+    /** Lines to check only if the header has no `label` line. */
+    fallback: string;
+    rule: string;
+  }[];
+  /** The switches this was built from. The Safari blocker reads only these and `enabled`. */
+  rules?: Record<string, boolean>;
   overlayTop: number;
 };
 
@@ -38,11 +54,11 @@ export type Platform = {
   /** Card / header colour for this app. */
   color: string;
   rules: Rule[];
-  build: (r: Record<string, boolean>) => Omit<FilterConfig, 'enabled'>;
+  build: (r: Record<string, boolean>) => Omit<FilterConfig, 'enabled' | 'rules'>;
 };
 
-const sel = (...s: string[]) => s.join(',\n');
-const hide = (selectors: string) => `${selectors} { display: none !important; }\n`;
+export const sel = (...s: string[]) => s.join(',\n');
+export const hide = (selectors: string) => `${selectors} { display: none !important; }\n`;
 
 export const PLATFORMS: Record<AppId, Platform> = {
   youtube: {
@@ -171,7 +187,7 @@ export const PLATFORMS: Record<AppId, Platform> = {
       let css = '';
       const redirects: FilterConfig['redirects'] = [];
       const overlays: FilterConfig['overlays'] = [];
-      const textHide: FilterConfig['textHide'] = [];
+      const labelHide: NonNullable<FilterConfig['labelHide']> = [];
       if (r.messagesOnly) {
         redirects.push({
           from: '^(?!/messaging|/login|/checkpoint|/uas|/authwall|/signup|/oauth|/legal|/psettings).*$',
@@ -196,12 +212,24 @@ export const PLATFORMS: Record<AppId, Platform> = {
         });
       }
       if (r.hidePromoted) {
-        textHide.push({ selector: '.feed-shared-update-v2, [data-id^="urn:li:activity"], article', contains: 'Promoted', rule: 'Promoted' });
+        labelHide.push({
+          marked: sel(
+            'article[data-is-sponsored]:not([data-is-sponsored="false"])', 'li[data-is-sponsored="true"]',
+            '[data-sponsored-tracking-url]:not([data-sponsored-tracking-url=""])',
+            '[componentkey*="urn:li:sponsoredContentV2"]',
+          ),
+          // Desktop first, then the phone layout.
+          post: '.feed-shared-update-v2, [data-id^="urn:li:activity"], article[data-id="main-feed-card"]',
+          header: '.update-components-actor, .update-components-actor__container, .feed-shared-actor, [data-test-id="main-feed-activity-card__entity-lockup"]',
+          label: '[class*="actor__sub-description"], [data-test-id="main-feed-activity-card__entity-lockup"] time',
+          fallback: '[class*="actor__description"], [data-test-id="main-feed-activity-card__entity-lockup"] :is(p, span)',
+          rule: 'Promoted',
+        });
       }
       if (r.hideBadges) {
         css += hide(sel('.notification-badge', '.nav-item__badge', '[class*="badge-count"]', '[data-test-notification-badge]'));
       }
-      return { css, redirects, overlays, textHide, overlayTop: 0 };
+      return { css, redirects, overlays, textHide: [], labelHide, overlayTop: 0 };
     },
   },
 };

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RotBlock
 // @description  Hides Shorts, Reels and endless feeds on YouTube, Instagram and LinkedIn.
-// @version      1.3.0
+// @version      1.4.0
 // @match        *://m.youtube.com/*
 // @match        *://www.youtube.com/*
 // @match        *://youtube.com/*
@@ -20,20 +20,33 @@
 // ==/UserScript==
 
 (function () {
-  var VERSION = '1.3.0';
+  var VERSION = '1.4.0';
   var STATS_KEY = 'rotblock:stats';
   var hasGM = typeof GM !== 'undefined' && GM && typeof GM.getValue === 'function';
-  function today() { return new Date().toISOString().slice(0, 10); }
+  function dayKey(d      )         {
+  const two = (n        ) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+}
+  function isToday(day        , localDay                     , now      )          {
+  if (day === dayKey(now)) return true;
+  // Noon, because some time zones skip midnight when the clocks change.
+  if (day === dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 12))) return true;
+  return !localDay && day === now.toISOString().slice(0, 10);
+}
   function zero() { return { youtube: 0, instagram: 0, linkedin: 0 }; }
-  function emptyStats() { return { day: today(), total: 0, today: 0, byApp: zero(), todayByApp: zero() }; }
+  function emptyStats() { return { day: dayKey(new Date()), localDay: true, total: 0, today: 0, byApp: zero(), todayByApp: zero() }; }
   function loadStats() {
     if (!hasGM) return Promise.resolve(emptyStats());
     return Promise.resolve(GM.getValue(STATS_KEY, null)).then(function (raw) {
       var s = null;
       try { s = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) {}
       if (!s || !s.byApp) s = emptyStats();
-      if (s.day !== today()) { s.day = today(); s.today = 0; s.todayByApp = zero(); }
-      return s;
+      var now = new Date();
+      if (!isToday(s.day, s.localDay, now)) { s.today = 0; s.todayByApp = zero(); }
+      var fromOld = !s.localDay;
+      s.day = dayKey(now); s.localDay = true;
+      // Save an old version's record straight away, or its UTC day could pass for tomorrow's.
+      return fromOld ? Promise.resolve(GM.setValue(STATS_KEY, JSON.stringify(s))).then(function () { return s; }) : s;
     }).catch(function () { return emptyStats(); });
   }
 
@@ -60,7 +73,8 @@
   if (!id) return;
 
   // ── Count blocks (the engine calls __rbReport). Queue writes so they don't race.
-  var writing = Promise.resolve();
+  // The first load converts an old version's record.
+  var writing = loadStats();
   function __rbReport(m) {
     if (!m || m.type !== 'blocked' || !hasGM) return;
     writing = writing.then(function () {
@@ -74,19 +88,181 @@
   }
 
   // ── Filters: from the RotBlock link (#rb=...), else last saved, else defaults.
-  var DEFAULTS = {"youtube":{"enabled":true,"css":"ytm-mealbar-promo-renderer,\nytm-statement-banner-renderer,\nytm-promoted-sparkles-web-renderer,\nytm-companion-ad-renderer { display: none !important; }\nytm-reel-shelf-renderer,\nytd-reel-shelf-renderer,\nytd-rich-shelf-renderer[is-shorts],\nytm-shorts-lockup-view-model,\nytm-shorts-lockup-view-model-v2,\nytm-rich-section-renderer:has(ytm-shorts-lockup-view-model),\nytm-rich-section-renderer:has(ytm-shorts-lockup-view-model-v2),\nytm-rich-item-renderer:has(a[href^=\"/shorts\"]),\nytm-video-with-context-renderer:has(a[href^=\"/shorts\"]),\nytm-compact-video-renderer:has(a[href^=\"/shorts\"]),\nytm-pivot-bar-item-renderer:has(.pivot-shorts),\nytd-guide-entry-renderer:has(a[title=\"Shorts\"]),\nytd-mini-guide-entry-renderer[aria-label=\"Shorts\"],\nyt-chip-cloud-chip-renderer:has([title=\"Shorts\"]) { display: none !important; }\nhtml.rb-ov ytm-browse ytm-rich-grid-renderer, html.rb-ov ytm-browse ytm-section-list-renderer { display: none !important; }\n","redirects":[{"from":"^/shorts/([^/?#]+).*$","to":"/watch?v=$1","rule":"Shorts"}],"overlays":[{"when":"^/$","rule":"Home feed","title":"What did you come here for?","body":"The homepage feed is hidden. Search for something specific.","search":"/results?search_query=%s","links":[{"label":"Subscriptions","href":"/feed/subscriptions"},{"label":"Library","href":"/feed/library"},{"label":"History","href":"/feed/history"}]}],"textHide":[],"overlayTop":48},"instagram":{"enabled":true,"css":"a[href=\"/reels/\"],\na[href^=\"/reels/\"] { display: none !important; }\na[href=\"/explore/\"] { display: none !important; }\n","redirects":[],"overlays":[{"when":"^/reels(/|$)","rule":"Reels","title":"Reels are blocked","body":"No infinite scroll today.","links":[{"label":"Open messages","href":"/direct/inbox/"}]},{"when":"^/explore","rule":"Explore","title":"Explore is blocked","body":"Nothing to discover here but more scrolling.","links":[{"label":"Open messages","href":"/direct/inbox/"}]}],"textHide":[],"overlayTop":0},"linkedin":{"enabled":true,"css":"html.rb-ov .feed-shared-update-v2,\nhtml.rb-ov [data-id^=\"urn:li:activity\"],\nhtml.rb-ov main .scaffold-finite-scroll { display: none !important; }\n","redirects":[],"overlays":[{"when":"^/(feed/?)?$","rule":"Feed","title":"Feed hidden","body":"Here for something specific? Pick it below.","search":"/search/results/all/?keywords=%s","links":[{"label":"Messages","href":"/messaging/"},{"label":"Jobs","href":"/jobs/"},{"label":"My network","href":"/mynetwork/"},{"label":"Notifications","href":"/notifications/"}]}],"textHide":[{"selector":".feed-shared-update-v2, [data-id^=\"urn:li:activity\"], article","contains":"Promoted","rule":"Promoted"}],"overlayTop":0}};
+  // Any website can make such a link, so only the on/off switches are taken from it.
+  const sel = (...s          ) => s.join(',\n');
+  const hide = (selectors        ) => `${selectors} { display: none !important; }\n`;
+  function readSwitches(value         , defaults                         , build                   )                  {
+  const isObject = (x         )                               => Object.prototype.toString.call(x) === '[object Object]';
+  if (!isObject(value) || typeof value.enabled !== 'boolean') return null;
+  const keys = Object.keys(defaults);
+
+  if ('rules' in value) {
+    const given = value.rules;
+    if (!isObject(given)) return null;
+    const known = keys.filter((k) => Object.prototype.hasOwnProperty.call(given, k));
+    if (!known.length || known.some((k) => typeof given[k] !== 'boolean')) return null;
+    const rules = { ...defaults };
+    for (const k of known) rules[k] = given[k]           ;
+    return { enabled: value.enabled, rules };
+  }
+
+  // Versions before 1.4.0 sent the finished filters without the switches. Accept
+  // them only if they are exactly what some set of switches produces.
+  const print = (c                       ) =>
+    JSON.stringify([c.css, c.redirects, c.overlays, !!(c.textHide?.length || c.labelHide?.length)]);
+  const wanted = print(value                         );
+  for (let n = 0; n < 2 ** keys.length; n++) {
+    const rules = Object.fromEntries(keys.map((k, i) => [k, !!(n & (1 << i))]));
+    if (print(build(rules)) === wanted) return { enabled: value.enabled, rules };
+  }
+  return null;
+}
+  var PLATFORM = {
+youtube: { defaults: {"hideShorts":true,"hideHome":true,"hideRecommended":false,"hideComments":false}, build: (r) => {
+      let css = hide(sel('ytm-mealbar-promo-renderer', 'ytm-statement-banner-renderer', 'ytm-promoted-sparkles-web-renderer', 'ytm-companion-ad-renderer'));
+      const redirects                            = [];
+      const overlays                           = [];
+      if (r.hideShorts) {
+        css += hide(sel(
+          'ytm-reel-shelf-renderer', 'ytd-reel-shelf-renderer', 'ytd-rich-shelf-renderer[is-shorts]',
+          'ytm-shorts-lockup-view-model', 'ytm-shorts-lockup-view-model-v2',
+          'ytm-rich-section-renderer:has(ytm-shorts-lockup-view-model)',
+          'ytm-rich-section-renderer:has(ytm-shorts-lockup-view-model-v2)',
+          'ytm-rich-item-renderer:has(a[href^="/shorts"])',
+          'ytm-video-with-context-renderer:has(a[href^="/shorts"])',
+          'ytm-compact-video-renderer:has(a[href^="/shorts"])',
+          'ytm-pivot-bar-item-renderer:has(.pivot-shorts)',
+          'ytd-guide-entry-renderer:has(a[title="Shorts"])',
+          'ytd-mini-guide-entry-renderer[aria-label="Shorts"]',
+          'yt-chip-cloud-chip-renderer:has([title="Shorts"])',
+        ));
+        redirects.push({ from: '^/shorts/([^/?#]+).*$', to: '/watch?v=$1', rule: 'Shorts' });
+      }
+      if (r.hideHome) {
+        css += hide('html.rb-ov ytm-browse ytm-rich-grid-renderer, html.rb-ov ytm-browse ytm-section-list-renderer');
+        overlays.push({
+          when: '^/$',
+          rule: 'Home feed',
+          title: 'What did you come here for?',
+          body: 'The homepage feed is hidden. Search for something specific.',
+          search: '/results?search_query=%s',
+          links: [
+            { label: 'Subscriptions', href: '/feed/subscriptions' },
+            { label: 'Library', href: '/feed/library' },
+            { label: 'History', href: '/feed/history' },
+          ],
+        });
+      }
+      if (r.hideRecommended) {
+        css += hide(sel(
+          'ytm-item-section-renderer[section-identifier="related-items"]',
+          'ytm-single-column-watch-next-results-renderer ytm-item-section-renderer:not(:first-child)',
+          'ytd-watch-next-secondary-results-renderer', '#related',
+          '.ytp-endscreen-content', '.ytp-ce-element', '.videowall-endscreen', 'ytm-autonav-bar',
+        ));
+      }
+      if (r.hideComments) {
+        css += hide(sel('ytm-comments-entry-point-header-renderer', 'ytm-comment-section-renderer', 'ytd-comments', '#comments', 'ytm-engagement-panel-section-list-renderer[target-id*="comment"]'));
+      }
+      return { css, redirects, overlays, textHide: [], overlayTop: 48 };
+    } },
+instagram: { defaults: {"messagesOnly":false,"hideReels":true,"blockSharedReels":false,"hideExplore":true,"hideFeed":false}, build: (r) => {
+      let css = '';
+      const redirects                            = [];
+      const overlays                           = [];
+      const dmLinks = [{ label: 'Open messages', href: '/direct/inbox/' }];
+      if (r.messagesOnly) {
+        redirects.push({
+          from: '^(?!/direct|/accounts|/challenge|/api|/oauth|/emails|/legal|/privacy|/auth_platform).*$',
+          to: '/direct/inbox/',
+          rule: 'Messages only',
+        });
+        css += hide(sel('a[href="/"]', 'a[href="/explore/"]', 'a[href="/reels/"]', 'a[href^="/reels"]', 'a[href="#"][role="link"]:has(svg[aria-label="New post"])', 'svg[aria-label="New post"]'));
+      }
+      if (r.hideReels || r.messagesOnly) {
+        css += hide(sel('a[href="/reels/"]', 'a[href^="/reels/"]'));
+        overlays.push({ when: '^/reels(/|$)', rule: 'Reels', title: 'Reels are blocked', body: 'No infinite scroll today.', links: dmLinks });
+      }
+      if (r.blockSharedReels) {
+        overlays.push({ when: '^/reels?/', rule: 'Reels', title: 'Reels are blocked', body: 'Even the ones friends send you.', links: dmLinks });
+      }
+      if (r.hideExplore) {
+        css += hide('a[href="/explore/"]');
+        overlays.push({ when: '^/explore', rule: 'Explore', title: 'Explore is blocked', body: 'Nothing to discover here but more scrolling.', links: dmLinks });
+      }
+      if (r.hideFeed) {
+        css += hide('html.rb-ov main article');
+        overlays.push({ when: '^/$', rule: 'Home feed', title: 'Feed hidden', body: 'Go talk to people instead.', links: [...dmLinks, { label: 'Notifications', href: '/accounts/activity/' }] });
+      }
+      return { css, redirects, overlays, textHide: [], overlayTop: 0 };
+    } },
+linkedin: { defaults: {"hideFeed":true,"hidePromoted":true,"hideBadges":false,"messagesOnly":false}, build: (r) => {
+      let css = '';
+      const redirects                            = [];
+      const overlays                           = [];
+      const labelHide                                         = [];
+      if (r.messagesOnly) {
+        redirects.push({
+          from: '^(?!/messaging|/login|/checkpoint|/uas|/authwall|/signup|/oauth|/legal|/psettings).*$',
+          to: '/messaging/',
+          rule: 'Messages only',
+        });
+      }
+      if (r.hideFeed) {
+        css += hide(sel('html.rb-ov .feed-shared-update-v2', 'html.rb-ov [data-id^="urn:li:activity"]', 'html.rb-ov main .scaffold-finite-scroll'));
+        overlays.push({
+          when: '^/(feed/?)?$',
+          rule: 'Feed',
+          title: 'Feed hidden',
+          body: 'Here for something specific? Pick it below.',
+          search: '/search/results/all/?keywords=%s',
+          links: [
+            { label: 'Messages', href: '/messaging/' },
+            { label: 'Jobs', href: '/jobs/' },
+            { label: 'My network', href: '/mynetwork/' },
+            { label: 'Notifications', href: '/notifications/' },
+          ],
+        });
+      }
+      if (r.hidePromoted) {
+        labelHide.push({
+          marked: sel(
+            'article[data-is-sponsored]:not([data-is-sponsored="false"])', 'li[data-is-sponsored="true"]',
+            '[data-sponsored-tracking-url]:not([data-sponsored-tracking-url=""])',
+            '[componentkey*="urn:li:sponsoredContentV2"]',
+          ),
+          // Desktop first, then the phone layout.
+          post: '.feed-shared-update-v2, [data-id^="urn:li:activity"], article[data-id="main-feed-card"]',
+          header: '.update-components-actor, .update-components-actor__container, .feed-shared-actor, [data-test-id="main-feed-activity-card__entity-lockup"]',
+          label: '[class*="actor__sub-description"], [data-test-id="main-feed-activity-card__entity-lockup"] time',
+          fallback: '[class*="actor__description"], [data-test-id="main-feed-activity-card__entity-lockup"] :is(p, span)',
+          rule: 'Promoted',
+        });
+      }
+      if (r.hideBadges) {
+        css += hide(sel('.notification-badge', '.nav-item__badge', '[class*="badge-count"]', '[data-test-notification-badge]'));
+      }
+      return { css, redirects, overlays, textHide: [], labelHide, overlayTop: 0 };
+    } }
+  }[id];
+  var MAX_LINK = 20000; // the app's own links stay under half of this
+  function toConfig(text) {
+    var s = readSwitches(JSON.parse(text), PLATFORM.defaults, PLATFORM.build);
+    return s && Object.assign({ enabled: s.enabled, rules: s.rules }, PLATFORM.build(s.rules));
+  }
   var KEY = 'rotblock:cfg';
   var saved = null;
   var m = location.hash.match(/[#&]rb=([^&]+)/);
   if (m) {
     try {
-      saved = JSON.parse(decodeURIComponent(m[1]));
-      localStorage.setItem(KEY, JSON.stringify(saved));
+      // Not from inside a frame, where another site could do it unseen.
+      if (window.top === window && m[1].length <= MAX_LINK) saved = toConfig(decodeURIComponent(m[1]));
+      if (saved) localStorage.setItem(KEY, JSON.stringify(saved));
     } catch (e) {}
     try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {}
   }
-  if (!saved) { try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} }
-  if (!saved) saved = DEFAULTS[id];
+  if (!saved) { try { saved = toConfig(localStorage.getItem(KEY) || 'null'); } catch (e) {} }
+  if (!saved) saved = toConfig(JSON.stringify({ enabled: true, rules: PLATFORM.defaults }));
 
   // ── UI helpers (DOM calls only — YouTube rejects HTML strings).
   function el(tag, css, text) {
@@ -210,7 +386,7 @@
     if (!root) return;
     var s = document.getElementById('rb-style');
     if (!s) { s = document.createElement('style'); s.id = 'rb-style'; root.appendChild(s); }
-    var css = BASE + (cfg.enabled ? cfg.css : '');
+    var css = BASE + (cfg.enabled ? cfg.css + (cfg.labelHide && cfg.labelHide.length ? '[data-rb-ad]{display:none!important}' : '') : '');
     if (s.textContent !== css) s.textContent = css;
   }
 
@@ -300,11 +476,30 @@
     document.documentElement && document.documentElement.classList.remove('rb-ov');
   }
 
+  // Text of a label line. LinkedIn writes it twice, once for screen readers.
+  function labelText(e) {
+    var shown = e.querySelector('[aria-hidden="true"]') || e;
+    return (shown.textContent || '').replace(/[\s\u00a0]+/g, ' ').replace(/[ \u2022\u00b7]+$/, '').trim();
+  }
+
+  // Only the site's own ad marks or its label line count, never a name, headline
+  // or post text. Anything unfamiliar is left visible.
+  function isSponsored(n, t) {
+    if (n.matches(t.marked)) return true;
+    var header = n.querySelector(t.header); // the first one; later ones belong to a shared post
+    if (!header) return false;
+    var line = header.querySelector(t.label);
+    if (line) return /^Promoted( by \S.*)?$/.test(labelText(line));
+    var lines = header.querySelectorAll(t.fallback);
+    for (var k = 0; k < lines.length; k++) if (labelText(lines[k]) === 'Promoted') return true;
+    return false;
+  }
+
   function check() {
     ensureStyle();
     if (!cfg.enabled) { hideOverlay(); return; }
     var p = location.pathname;
-    var i, re;
+    var i, re, labelHide = cfg.labelHide || [];
 
     for (i = 0; i < cfg.redirects.length; i++) {
       var r = cfg.redirects[i];
@@ -325,19 +520,17 @@
     }
     if (hit) showOverlay(hit); else hideOverlay();
 
-    for (i = 0; i < cfg.textHide.length; i++) {
-      var t = cfg.textHide[i];
-      var nodes = document.querySelectorAll(t.selector);
+    for (i = 0; i < labelHide.length; i++) {
+      var t = labelHide[i];
+      var nodes = document.querySelectorAll(t.marked + ',' + t.post);
       for (var j = 0; j < nodes.length; j++) {
         var n = nodes[j];
-        if (n.__rbChecked) continue;
-        var txt = n.innerText || '';
-        if (txt.length > 40) n.__rbChecked = true;
-        if (txt.indexOf(t.contains) !== -1) {
-          n.style.setProperty('display', 'none', 'important');
-          n.__rbChecked = true;
-          post({ type: 'blocked', rule: t.rule });
-        }
+        // Already hidden along with the post around it.
+        if (n.parentElement && n.parentElement.closest('[data-rb-ad]')) continue;
+        var ad = isSponsored(n, t);
+        if (ad === n.hasAttribute('data-rb-ad')) continue;
+        if (ad) { n.setAttribute('data-rb-ad', ''); post({ type: 'blocked', rule: t.rule }); }
+        else n.removeAttribute('data-rb-ad'); // the site reused the element for another post
       }
     }
 

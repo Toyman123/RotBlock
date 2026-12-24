@@ -12,13 +12,17 @@
  * Run: node scripts/build-userscript.mts
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dayKey, isToday } from '../src/lib/day.ts';
 import { ENGINE_SOURCE } from '../src/lib/engine.ts';
-import { PLATFORM_LIST, defaultRules } from '../src/lib/platforms.ts';
+import { PLATFORM_LIST, defaultRules, hide, sel } from '../src/lib/platforms.ts';
+import { readSwitches } from '../src/lib/switches.ts';
 import { BLOCKER_VERSION as VERSION } from '../src/lib/version.ts';
 
-const defaults = Object.fromEntries(
-  PLATFORM_LIST.map((p) => [p.id, { enabled: true, ...p.build(defaultRules(p)) }]),
-);
+// The app's own rule code goes into the blocker as text (Node keeps function
+// source, with the types blanked out).
+const platforms = PLATFORM_LIST.map(
+  (p) => `${p.id}: { defaults: ${JSON.stringify(defaultRules(p))}, build: ${p.build} }`,
+).join(',\n');
 
 const font = (name: string) => readFileSync(new URL(`../public/fonts/${name}`, import.meta.url)).toString('base64');
 const SITE = 'https://rotblock.vercel.app';
@@ -48,17 +52,22 @@ const script = `// ==UserScript==
   var VERSION = '${VERSION}';
   var STATS_KEY = 'rotblock:stats';
   var hasGM = typeof GM !== 'undefined' && GM && typeof GM.getValue === 'function';
-  function today() { return new Date().toISOString().slice(0, 10); }
+  ${dayKey}
+  ${isToday}
   function zero() { return { youtube: 0, instagram: 0, linkedin: 0 }; }
-  function emptyStats() { return { day: today(), total: 0, today: 0, byApp: zero(), todayByApp: zero() }; }
+  function emptyStats() { return { day: dayKey(new Date()), localDay: true, total: 0, today: 0, byApp: zero(), todayByApp: zero() }; }
   function loadStats() {
     if (!hasGM) return Promise.resolve(emptyStats());
     return Promise.resolve(GM.getValue(STATS_KEY, null)).then(function (raw) {
       var s = null;
       try { s = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) {}
       if (!s || !s.byApp) s = emptyStats();
-      if (s.day !== today()) { s.day = today(); s.today = 0; s.todayByApp = zero(); }
-      return s;
+      var now = new Date();
+      if (!isToday(s.day, s.localDay, now)) { s.today = 0; s.todayByApp = zero(); }
+      var fromOld = !s.localDay;
+      s.day = dayKey(now); s.localDay = true;
+      // Save an old version's record straight away, or its UTC day could pass for tomorrow's.
+      return fromOld ? Promise.resolve(GM.setValue(STATS_KEY, JSON.stringify(s))).then(function () { return s; }) : s;
     }).catch(function () { return emptyStats(); });
   }
 
@@ -85,7 +94,8 @@ const script = `// ==UserScript==
   if (!id) return;
 
   // ── Count blocks (the engine calls __rbReport). Queue writes so they don't race.
-  var writing = Promise.resolve();
+  // The first load converts an old version's record.
+  var writing = loadStats();
   function __rbReport(m) {
     if (!m || m.type !== 'blocked' || !hasGM) return;
     writing = writing.then(function () {
@@ -99,19 +109,31 @@ const script = `// ==UserScript==
   }
 
   // ── Filters: from the RotBlock link (#rb=...), else last saved, else defaults.
-  var DEFAULTS = ${JSON.stringify(defaults)};
+  // Any website can make such a link, so only the on/off switches are taken from it.
+  const sel = ${sel};
+  const hide = ${hide};
+  ${readSwitches}
+  var PLATFORM = {
+${platforms}
+  }[id];
+  var MAX_LINK = 20000; // the app's own links stay under half of this
+  function toConfig(text) {
+    var s = readSwitches(JSON.parse(text), PLATFORM.defaults, PLATFORM.build);
+    return s && Object.assign({ enabled: s.enabled, rules: s.rules }, PLATFORM.build(s.rules));
+  }
   var KEY = 'rotblock:cfg';
   var saved = null;
   var m = location.hash.match(/[#&]rb=([^&]+)/);
   if (m) {
     try {
-      saved = JSON.parse(decodeURIComponent(m[1]));
-      localStorage.setItem(KEY, JSON.stringify(saved));
+      // Not from inside a frame, where another site could do it unseen.
+      if (window.top === window && m[1].length <= MAX_LINK) saved = toConfig(decodeURIComponent(m[1]));
+      if (saved) localStorage.setItem(KEY, JSON.stringify(saved));
     } catch (e) {}
     try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {}
   }
-  if (!saved) { try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} }
-  if (!saved) saved = DEFAULTS[id];
+  if (!saved) { try { saved = toConfig(localStorage.getItem(KEY) || 'null'); } catch (e) {} }
+  if (!saved) saved = toConfig(JSON.stringify({ enabled: true, rules: PLATFORM.defaults }));
 
   // ── UI helpers (DOM calls only — YouTube rejects HTML strings).
   function el(tag, css, text) {
