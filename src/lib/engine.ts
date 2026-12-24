@@ -14,23 +14,24 @@ const ENGINE = String.raw`
   if (window.__rb) { window.__rb.update(cfg); return; }
 
   var BASE = [
-    '#rb-ov{position:fixed;left:0;right:0;bottom:0;z-index:2147483646;background:#E8DBC0;color:#2B1A10;',
+    '#rb-ov{position:fixed;left:0;right:0;bottom:0;z-index:2147483646;background:#E8DBC0;color:#2B1A10;overflow:auto;',
     'display:flex;align-items:center;justify-content:center;padding:28px;box-sizing:border-box;',
-    'font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;animation:rbIn .35s ease-out}',
+    'font-family:"RB Grotesk",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;animation:rbIn .35s ease-out}',
     '@keyframes rbIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}',
-    '#rb-ov .rb-card{width:100%;max-width:420px;text-align:center}',
+    '#rb-ov .rb-grain{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}',
+    '#rb-ov .rb-card{position:relative;width:100%;max-width:440px;margin:auto;text-align:center;box-sizing:border-box;background:#F7EEDA;padding:32px 22px 24px;border-radius:3px;transform:rotate(-.6deg);box-shadow:0 1px 2px rgba(43,26,16,.3),0 18px 28px -14px rgba(43,26,16,.5)}',
     '#rb-ov .rb-badge{width:64px;height:64px;border-radius:50%;margin:0 auto 22px;background:#2B1A10;',
     'display:flex;align-items:center;justify-content:center}',
-    '#rb-ov h1{font-family:Georgia,serif;font-size:29px;line-height:1.15;margin:0 0 10px;font-weight:400;letter-spacing:-.3px;color:#2B1A10}',
+    '#rb-ov h1{font-family:"RB Fell",Georgia,serif;font-size:36px;line-height:1.1;margin:0 0 12px;font-weight:400;letter-spacing:0;color:#2B1A10}',
     '#rb-ov p{font-size:16px;color:#664D39;margin:0 0 24px;line-height:1.45}',
     '#rb-ov form{display:flex;gap:8px;margin:0 0 18px}',
     '#rb-ov input{flex:1;min-width:0;background:#F7EEDA;border:1.5px solid #8D7459;color:#2B1A10;border-radius:3px;padding:14px 16px;font-size:16px;outline:none}',
     '#rb-ov input:focus{border-color:#2B1A10}',
-    '#rb-ov button{background:#2B1A10;color:#F7EEDA;border:0;border-radius:3px;padding:0 20px;font-weight:600;font-size:15px}',
+    '#rb-ov button{background:#2B1A10;color:#F7EEDA;border:0;border-radius:3px;padding:0 20px;font:600 16px "RB Grotesk",-apple-system,sans-serif}',
     '#rb-ov .rb-links{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}',
     '#rb-ov .rb-links a{color:#2B1A10;text-decoration:none;border:1.5px solid #8D7459;background:#F7EEDA;padding:12px 16px;border-radius:3px;font-size:15px;font-weight:600}',
     '#rb-ov .rb-links a:active,#rb-ov button:active{transform:scale(.96)}',
-    '#rb-ov .rb-foot{margin-top:28px;font-size:11px;letter-spacing:1px;color:#664D39;font-weight:600}'
+    '#rb-ov .rb-foot{margin-top:24px;font-family:"RB Fell",Georgia,serif;font-size:15px;letter-spacing:.5px;color:#664D39}'
   ].join('');
 
   var lastOverlay = null;
@@ -74,6 +75,20 @@ const ENGINE = String.raw`
     return b;
   }
 
+  // Paper grain, drawn here because these sites can refuse outside pictures.
+  function grain() {
+    var c = h("canvas", "rb-grain");
+    try {
+      c.width = Math.min(1600, window.innerWidth); c.height = Math.min(1200, window.innerHeight);
+      var x = c.getContext("2d"), d = x.createImageData(c.width, c.height);
+      for (var i = 0; i < d.data.length; i += 4) {
+        d.data[i] = 43; d.data[i + 1] = 26; d.data[i + 2] = 16; d.data[i + 3] = Math.random() * 26;
+      }
+      x.putImageData(d, 0, 0);
+    } catch (e) {}
+    return c;
+  }
+
   function showOverlay(o) {
     var el = document.getElementById("rb-ov");
     if (el && lastOverlay === o.title) return;
@@ -109,6 +124,7 @@ const ENGINE = String.raw`
     }
     card.appendChild(links);
     card.appendChild(h("div", "rb-foot", "BLOCKED BY ROTBLOCK"));
+    el.appendChild(grain());
     el.appendChild(card);
     document.body.appendChild(el);
     document.documentElement.classList.add("rb-ov");

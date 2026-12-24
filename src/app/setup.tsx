@@ -77,7 +77,7 @@ export default function Setup() {
         <View style={[s.status, { borderColor: g.edge }, blocker.active && { borderColor: g.ink, backgroundColor: g.ink }]}>
           <Ionicons name={blocker.active ? 'checkmark-circle' : 'ellipse-outline'} size={20} color={blocker.active ? g.bg : g.sub} />
           <Text style={[s.statusText, { color: blocker.active ? g.bg : g.ink }]}>
-            {blocker.active ? `Blocker active (v${blocker.version}) — you’re set` : isStandalone() ? 'To check the blocker, open rotblock.vercel.app in Safari' : 'Blocker not detected yet'}
+            {blocker.outdated ? 'Blocker works, but there’s a newer version. Do step 3 again to update it.' : blocker.active ? `Blocker active (v${blocker.version}) — you’re set` : isStandalone() ? 'To check the blocker, open rotblock.vercel.app in Safari' : 'Blocker not detected yet'}
           </Text>
         </View>
 

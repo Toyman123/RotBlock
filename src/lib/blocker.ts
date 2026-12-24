@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { IS_WEB } from './launch';
 import type { AppId } from './platforms';
+import { BLOCKER_VERSION } from './version';
 
 export type BlockerStats = {
   day: string;
@@ -10,14 +11,14 @@ export type BlockerStats = {
   todayByApp: Record<AppId, number>;
 };
 
-export type BlockerInfo = { active: boolean; version: string | null; stats: BlockerStats | null };
+export type BlockerInfo = { active: boolean; outdated: boolean; version: string | null; stats: BlockerStats | null };
 
 /**
  * Reads what the RotBlock Safari blocker leaves on this page (see
  * scripts/build-userscript.mts): whether it's installed, and its block counts.
  */
 function read(): BlockerInfo {
-  if (!IS_WEB || typeof document === 'undefined') return { active: false, version: null, stats: null };
+  if (!IS_WEB || typeof document === 'undefined') return { active: false, outdated: false, version: null, stats: null };
   const root = document.documentElement;
   const version = root.getAttribute('data-rotblock-blocker');
   let stats: BlockerStats | null = null;
@@ -25,7 +26,7 @@ function read(): BlockerInfo {
     const raw = root.getAttribute('data-rotblock-stats');
     if (raw) stats = JSON.parse(raw) as BlockerStats;
   } catch {}
-  return { active: !!version, version, stats };
+  return { active: !!version, outdated: !!version && version !== BLOCKER_VERSION, version, stats };
 }
 
 export function useBlocker(): BlockerInfo {

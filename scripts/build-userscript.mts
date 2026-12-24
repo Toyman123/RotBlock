@@ -11,15 +11,16 @@
  *
  * Run: node scripts/build-userscript.mts
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { ENGINE_SOURCE } from '../src/lib/engine.ts';
 import { PLATFORM_LIST, defaultRules } from '../src/lib/platforms.ts';
+import { BLOCKER_VERSION as VERSION } from '../src/lib/version.ts';
 
 const defaults = Object.fromEntries(
   PLATFORM_LIST.map((p) => [p.id, { enabled: true, ...p.build(defaultRules(p)) }]),
 );
 
-const VERSION = '1.2.0';
+const font = (name: string) => readFileSync(new URL(`../public/fonts/${name}`, import.meta.url)).toString('base64');
 const SITE = 'https://rotblock.vercel.app';
 
 const script = `// ==UserScript==
@@ -122,7 +123,20 @@ const script = `// ==UserScript==
   function whenBody(fn) {
     if (document.body) fn(); else document.addEventListener('DOMContentLoaded', fn);
   }
-  var FONT = 'font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;';
+  // The app's own fonts, carried in this file and loaded from bytes because
+  // these sites refuse fonts from other addresses. System fonts if it fails.
+  function addFont(name, weight, b64) {
+    try {
+      var raw = atob(b64), bytes = new Uint8Array(raw.length);
+      for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+      var face = new FontFace(name, bytes.buffer, { weight: weight });
+      face.load().then(function () { document.fonts.add(face); }).catch(function () {});
+    } catch (e) {}
+  }
+  addFont('RB Fell', '400', '${font('im-fell-dw-pica-400-latin.woff2')}');
+  addFont('RB Grotesk', '300 800', '${font('host-grotesk-latin.woff2')}');
+
+  var FONT = 'font-family:"RB Grotesk",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;';
 
   // ── "RotBlock is on" tag, once per tab, so you can see the blocker running.
   whenBody(function () {
@@ -164,8 +178,8 @@ const script = `// ==UserScript==
     var wrap = el('div', FONT + 'position:fixed;inset:0;z-index:2147483647;background:rgba(28,19,13,.6);display:flex;align-items:flex-end;justify-content:center');
     wrap.id = 'rb-login';
     var sheet = el('div', 'width:100%;max-width:520px;background:#F7EEDA;border-radius:3px 3px 0 0;padding:24px 22px calc(env(safe-area-inset-bottom,0px) + 22px);box-sizing:border-box');
-    sheet.appendChild(el('div', 'font-size:14px;color:#664D39;font-weight:500', 'RotBlock'));
-    sheet.appendChild(el('div', 'font-family:Georgia,serif;font-size:29px;line-height:1.15;font-weight:400;letter-spacing:-.3px;color:#2B1A10;margin:4px 0 8px', 'Sign in to ' + name));
+    sheet.appendChild(el('div', 'font-family:"RB Fell",Georgia,serif;font-size:18px;letter-spacing:.5px;color:#664D39', 'ROTBLOCK'));
+    sheet.appendChild(el('div', 'font-family:"RB Fell",Georgia,serif;font-size:34px;line-height:1.12;font-weight:400;color:#2B1A10;margin:4px 0 8px', 'Sign in to ' + name));
     sheet.appendChild(el('div', 'font-size:15px;line-height:1.45;color:#664D39;margin-bottom:20px', (id === 'youtube' ? 'You\\u2019re signed out, so your subscriptions and history won\\u2019t show.' : 'You\\u2019re signed out, so your messages won\\u2019t show.') + ' Your filters work either way.'));
     var go = el('a', 'display:block;text-align:center;background:#2B1A10;color:#F7EEDA;text-decoration:none;font-size:17px;font-weight:600;padding:15px;border-radius:3px', 'Sign in');
     go.href = loginUrl();

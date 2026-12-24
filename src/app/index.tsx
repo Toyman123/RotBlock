@@ -142,6 +142,17 @@ function HomeTab({ onOpen }: { onOpen: (p: Platform) => void }) {
           </Paper>
         </Rise>
       )}
+      {IS_WEB && blocker.outdated && (
+        <Rise delay={100}>
+          <Paper style={s.setupCard}>
+            <Text style={s.setupTitle}>Update the blocker</Text>
+            <Text style={s.setupBody}>Yours still works. Installing it again gives YouTube, Instagram and LinkedIn the new look.</Text>
+            <View style={{ flexDirection: 'row', marginTop: 14 }}>
+              <Button text="Update" onPress={() => router.push('/setup')} haptic="medium" />
+            </View>
+          </Paper>
+        </Rise>
+      )}
       </View>
 
       <Rise delay={120} style={[s.wrap, { marginTop: 26 }]}>
@@ -345,8 +356,8 @@ function SettingsTab() {
           <Press onPress={() => router.push('/setup')} label='Set up blocking' depth={0.98} style={s.setRow}>
             <Ionicons name={blocker.active ? 'shield-checkmark' : 'shield-outline'} size={20} color={c.ink} />
             <View style={{ flex: 1 }}>
-              <Text style={s.setTitle}>{blocker.active ? 'Blocker: active ✓' : isStandalone() ? 'Blocker runs in Safari' : 'Blocker: not detected'}</Text>
-              <Text style={s.setSub}>{blocker.active ? `Version ${blocker.version} · tap for setup steps` : isStandalone() ? 'Its status can’t be read from the home-screen app. To check it, open rotblock.vercel.app in Safari.' : 'Tap to set it up (one time, about 5 minutes)'}</Text>
+              <Text style={s.setTitle}>{blocker.outdated ? 'Blocker: update ready' : blocker.active ? 'Blocker: active ✓' : isStandalone() ? 'Blocker runs in Safari' : 'Blocker: not detected'}</Text>
+              <Text style={s.setSub}>{blocker.outdated ? 'It still works. Tap, then do step 3 again to get the new look.' : blocker.active ? `Version ${blocker.version} · tap for setup steps` : isStandalone() ? 'Its status can’t be read from the home-screen app. To check it, open rotblock.vercel.app in Safari.' : 'Tap to set it up (one time, about 5 minutes)'}</Text>
             </View>
             <Ionicons name='chevron-forward' size={18} color={c.sub} />
           </Press>
