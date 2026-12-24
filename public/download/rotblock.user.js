@@ -104,7 +104,7 @@
   whenBody(function () {
     try { if (sessionStorage.getItem('rotblock:tag')) return; sessionStorage.setItem('rotblock:tag', '1'); } catch (e) {}
     var tag = el('div', FONT + 'position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translate(-50%,-8px);' +
-      'z-index:2147483647;background:#0D0D10;color:#fff;font-size:13px;font-weight:600;padding:8px 14px;border-radius:999px;' +
+      'z-index:2147483647;background:#2B1A10;color:#F7EEDA;font-size:14px;font-weight:600;padding:9px 14px;border-radius:3px;' +
       'opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.25)',
       saved && saved.enabled === false ? 'RotBlock is paused' : 'RotBlock is on \u2713');
     document.body.appendChild(tag);
@@ -137,15 +137,15 @@
   function showLogin() {
     if (id !== 'youtube' || skipped() || !youtubeSignedOut() || document.getElementById('rb-login')) return;
     var name = 'YouTube';
-    var wrap = el('div', FONT + 'position:fixed;inset:0;z-index:2147483647;background:rgba(13,13,16,.4);display:flex;align-items:flex-end;justify-content:center');
+    var wrap = el('div', FONT + 'position:fixed;inset:0;z-index:2147483647;background:rgba(28,19,13,.6);display:flex;align-items:flex-end;justify-content:center');
     wrap.id = 'rb-login';
-    var sheet = el('div', 'width:100%;max-width:520px;background:#fff;border-radius:24px 24px 0 0;padding:24px 22px calc(env(safe-area-inset-bottom,0px) + 22px);box-sizing:border-box');
-    sheet.appendChild(el('div', 'font-size:13px;color:#5E5E66;font-weight:500', 'RotBlock'));
-    sheet.appendChild(el('div', 'font-size:26px;line-height:1.15;font-weight:800;letter-spacing:-.8px;color:#0D0D10;margin:4px 0 8px', 'Sign in to ' + name));
-    sheet.appendChild(el('div', 'font-size:15px;line-height:1.45;color:#5E5E66;margin-bottom:20px', (id === 'youtube' ? 'You\u2019re signed out, so your subscriptions and history won\u2019t show.' : 'You\u2019re signed out, so your messages won\u2019t show.') + ' Your filters work either way.'));
-    var go = el('a', 'display:block;text-align:center;background:#0D0D10;color:#fff;text-decoration:none;font-size:17px;font-weight:700;padding:17px;border-radius:999px', 'Sign in');
+    var sheet = el('div', 'width:100%;max-width:520px;background:#F7EEDA;border-radius:3px 3px 0 0;padding:24px 22px calc(env(safe-area-inset-bottom,0px) + 22px);box-sizing:border-box');
+    sheet.appendChild(el('div', 'font-size:14px;color:#664D39;font-weight:500', 'RotBlock'));
+    sheet.appendChild(el('div', 'font-family:Georgia,serif;font-size:29px;line-height:1.15;font-weight:400;letter-spacing:-.3px;color:#2B1A10;margin:4px 0 8px', 'Sign in to ' + name));
+    sheet.appendChild(el('div', 'font-size:15px;line-height:1.45;color:#664D39;margin-bottom:20px', (id === 'youtube' ? 'You\u2019re signed out, so your subscriptions and history won\u2019t show.' : 'You\u2019re signed out, so your messages won\u2019t show.') + ' Your filters work either way.'));
+    var go = el('a', 'display:block;text-align:center;background:#2B1A10;color:#F7EEDA;text-decoration:none;font-size:17px;font-weight:600;padding:15px;border-radius:3px', 'Sign in');
     go.href = loginUrl();
-    var skip = el('button', 'display:block;width:100%;margin-top:10px;background:none;border:0;color:#5E5E66;font-size:15px;font-weight:500;padding:12px', 'Not now');
+    var skip = el('button', 'display:block;width:100%;margin-top:10px;background:none;border:0;color:#664D39;font-size:15px;font-weight:500;padding:12px', 'Not now');
     skip.addEventListener('click', function () {
       // Don't ask again for a week.
       try { localStorage.setItem(SKIP_KEY, String(Date.now() + 7 * 24 * 3600 * 1000)); } catch (e) {}
@@ -163,23 +163,23 @@
   if (window.__rb) { window.__rb.update(cfg); return; }
 
   var BASE = [
-    '#rb-ov{position:fixed;left:0;right:0;bottom:0;z-index:2147483646;background:#FAFAF8;color:#0D0D10;',
+    '#rb-ov{position:fixed;left:0;right:0;bottom:0;z-index:2147483646;background:#E8DBC0;color:#2B1A10;',
     'display:flex;align-items:center;justify-content:center;padding:28px;box-sizing:border-box;',
     'font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;animation:rbIn .35s ease-out}',
     '@keyframes rbIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}',
     '#rb-ov .rb-card{width:100%;max-width:420px;text-align:center}',
-    '#rb-ov .rb-badge{width:64px;height:64px;border-radius:20px;margin:0 auto 22px;background:#0D0D10;',
+    '#rb-ov .rb-badge{width:64px;height:64px;border-radius:50%;margin:0 auto 22px;background:#2B1A10;',
     'display:flex;align-items:center;justify-content:center}',
-    '#rb-ov h1{font-size:26px;line-height:1.15;margin:0 0 10px;font-weight:700;letter-spacing:-1px}',
-    '#rb-ov p{font-size:15px;color:#5E5E66;margin:0 0 24px;line-height:1.45}',
+    '#rb-ov h1{font-family:Georgia,serif;font-size:29px;line-height:1.15;margin:0 0 10px;font-weight:400;letter-spacing:-.3px;color:#2B1A10}',
+    '#rb-ov p{font-size:16px;color:#664D39;margin:0 0 24px;line-height:1.45}',
     '#rb-ov form{display:flex;gap:8px;margin:0 0 18px}',
-    '#rb-ov input{flex:1;min-width:0;background:#FFFFFF;border:1px solid #ECECEA;color:#0D0D10;border-radius:999px;padding:14px 18px;font-size:16px;outline:none}',
-    '#rb-ov input:focus{border-color:#0D0D10}',
-    '#rb-ov button{background:#0D0D10;color:#FFFFFF;border:0;border-radius:999px;padding:0 20px;font-weight:600;font-size:15px}',
+    '#rb-ov input{flex:1;min-width:0;background:#F7EEDA;border:1.5px solid #8D7459;color:#2B1A10;border-radius:3px;padding:14px 16px;font-size:16px;outline:none}',
+    '#rb-ov input:focus{border-color:#2B1A10}',
+    '#rb-ov button{background:#2B1A10;color:#F7EEDA;border:0;border-radius:3px;padding:0 20px;font-weight:600;font-size:15px}',
     '#rb-ov .rb-links{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}',
-    '#rb-ov .rb-links a{color:#0D0D10;text-decoration:none;border:1px solid #ECECEA;background:#FFFFFF;padding:10px 16px;border-radius:999px;font-size:14px;font-weight:600}',
+    '#rb-ov .rb-links a{color:#2B1A10;text-decoration:none;border:1.5px solid #8D7459;background:#F7EEDA;padding:12px 16px;border-radius:3px;font-size:15px;font-weight:600}',
     '#rb-ov .rb-links a:active,#rb-ov button:active{transform:scale(.96)}',
-    '#rb-ov .rb-foot{margin-top:28px;font-size:11px;letter-spacing:2px;color:#A3A3AB;font-weight:700}'
+    '#rb-ov .rb-foot{margin-top:28px;font-size:11px;letter-spacing:1px;color:#664D39;font-weight:600}'
   ].join('');
 
   var lastOverlay = null;
@@ -213,7 +213,7 @@
     var NS = "http://www.w3.org/2000/svg";
     var svg = document.createElementNS(NS, "svg");
     svg.setAttribute("width", "30"); svg.setAttribute("height", "30"); svg.setAttribute("viewBox", "0 0 24 24");
-    svg.setAttribute("fill", "none"); svg.setAttribute("stroke", "#FFFFFF"); svg.setAttribute("stroke-width", "2.6");
+    svg.setAttribute("fill", "none"); svg.setAttribute("stroke", "#F4BD4F"); svg.setAttribute("stroke-width", "2.6");
     svg.setAttribute("stroke-linecap", "round");
     var p = document.createElementNS(NS, "path");
     p.setAttribute("d", "M6 6l12 12M18 6L6 18");

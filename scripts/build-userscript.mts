@@ -128,7 +128,7 @@ const script = `// ==UserScript==
   whenBody(function () {
     try { if (sessionStorage.getItem('rotblock:tag')) return; sessionStorage.setItem('rotblock:tag', '1'); } catch (e) {}
     var tag = el('div', FONT + 'position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translate(-50%,-8px);' +
-      'z-index:2147483647;background:#0D0D10;color:#fff;font-size:13px;font-weight:600;padding:8px 14px;border-radius:999px;' +
+      'z-index:2147483647;background:#2B1A10;color:#F7EEDA;font-size:14px;font-weight:600;padding:9px 14px;border-radius:3px;' +
       'opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.25)',
       saved && saved.enabled === false ? 'RotBlock is paused' : 'RotBlock is on \\u2713');
     document.body.appendChild(tag);
@@ -161,15 +161,15 @@ const script = `// ==UserScript==
   function showLogin() {
     if (id !== 'youtube' || skipped() || !youtubeSignedOut() || document.getElementById('rb-login')) return;
     var name = 'YouTube';
-    var wrap = el('div', FONT + 'position:fixed;inset:0;z-index:2147483647;background:rgba(13,13,16,.4);display:flex;align-items:flex-end;justify-content:center');
+    var wrap = el('div', FONT + 'position:fixed;inset:0;z-index:2147483647;background:rgba(28,19,13,.6);display:flex;align-items:flex-end;justify-content:center');
     wrap.id = 'rb-login';
-    var sheet = el('div', 'width:100%;max-width:520px;background:#fff;border-radius:24px 24px 0 0;padding:24px 22px calc(env(safe-area-inset-bottom,0px) + 22px);box-sizing:border-box');
-    sheet.appendChild(el('div', 'font-size:13px;color:#5E5E66;font-weight:500', 'RotBlock'));
-    sheet.appendChild(el('div', 'font-size:26px;line-height:1.15;font-weight:800;letter-spacing:-.8px;color:#0D0D10;margin:4px 0 8px', 'Sign in to ' + name));
-    sheet.appendChild(el('div', 'font-size:15px;line-height:1.45;color:#5E5E66;margin-bottom:20px', (id === 'youtube' ? 'You\\u2019re signed out, so your subscriptions and history won\\u2019t show.' : 'You\\u2019re signed out, so your messages won\\u2019t show.') + ' Your filters work either way.'));
-    var go = el('a', 'display:block;text-align:center;background:#0D0D10;color:#fff;text-decoration:none;font-size:17px;font-weight:700;padding:17px;border-radius:999px', 'Sign in');
+    var sheet = el('div', 'width:100%;max-width:520px;background:#F7EEDA;border-radius:3px 3px 0 0;padding:24px 22px calc(env(safe-area-inset-bottom,0px) + 22px);box-sizing:border-box');
+    sheet.appendChild(el('div', 'font-size:14px;color:#664D39;font-weight:500', 'RotBlock'));
+    sheet.appendChild(el('div', 'font-family:Georgia,serif;font-size:29px;line-height:1.15;font-weight:400;letter-spacing:-.3px;color:#2B1A10;margin:4px 0 8px', 'Sign in to ' + name));
+    sheet.appendChild(el('div', 'font-size:15px;line-height:1.45;color:#664D39;margin-bottom:20px', (id === 'youtube' ? 'You\\u2019re signed out, so your subscriptions and history won\\u2019t show.' : 'You\\u2019re signed out, so your messages won\\u2019t show.') + ' Your filters work either way.'));
+    var go = el('a', 'display:block;text-align:center;background:#2B1A10;color:#F7EEDA;text-decoration:none;font-size:17px;font-weight:600;padding:15px;border-radius:3px', 'Sign in');
     go.href = loginUrl();
-    var skip = el('button', 'display:block;width:100%;margin-top:10px;background:none;border:0;color:#5E5E66;font-size:15px;font-weight:500;padding:12px', 'Not now');
+    var skip = el('button', 'display:block;width:100%;margin-top:10px;background:none;border:0;color:#664D39;font-size:15px;font-weight:500;padding:12px', 'Not now');
     skip.addEventListener('click', function () {
       // Don't ask again for a week.
       try { localStorage.setItem(SKIP_KEY, String(Date.now() + 7 * 24 * 3600 * 1000)); } catch (e) {}

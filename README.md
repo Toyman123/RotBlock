@@ -51,3 +51,10 @@ Project layout:
 - `scripts/build-userscript.mts` — builds the Safari blocker from the shared engine
 - `scripts/postexport.mjs` — moves font assets out of `node_modules/` (Vercel skips that folder)
 - `public/` — web shell, icons, manifest, Vercel config
+
+## Photos and fonts
+
+Photos are CC0 from Wikimedia Commons, run through Lumi Cam's film looks: "Sweden (ZVsPI1s2w0U)" by
+Christian Widell, "Cheering concertgoers" by Ezra Jeffrey, "Three friends by train tracks" by
+Priscilla Du Preez, "Kick, Push" by Sean Pollock and "Skateboarder in front of couch" by Jeremy Thomas.
+IM Fell DW Pica, Host Grotesk and Courier Prime are under the SIL Open Font License.

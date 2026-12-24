@@ -14,7 +14,9 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="RotBlock" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="theme-color" content="#FAFAF8" />
+    <meta name="theme-color" content="#E8DBC0" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1C130D" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="light dark" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="icon" type="image/png" href="/favicon.png" />
 
@@ -39,8 +41,10 @@
       body { overflow: hidden; }
       #root { display: flex; }
       /* Feel like an app: no bounce, no text selection, no grey tap flash */
-      html, body { background: #FAFAF8; overscroll-behavior: none; margin: 0; }
+      html, body { background: #E8DBC0; overscroll-behavior: none; margin: 0; }
       body { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+      @media (prefers-color-scheme: dark) { html, body { background: #1C130D; } }
+      :focus-visible { outline: 2.5px solid #8D7459; outline-offset: 2px; }
       input, textarea { -webkit-user-select: text; user-select: text; }
     </style>
   </head>
