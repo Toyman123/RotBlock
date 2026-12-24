@@ -15,13 +15,14 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dayKey, isToday } from '../src/lib/day.ts';
 import { ENGINE_SOURCE } from '../src/lib/engine.ts';
 import { PLATFORM_LIST, defaultRules, hide, sel } from '../src/lib/platforms.ts';
-import { readSwitches } from '../src/lib/switches.ts';
+import { readStats } from '../src/lib/stats.ts';
+import { LEGACY, readSwitches } from '../src/lib/switches.ts';
 import { BLOCKER_VERSION as VERSION } from '../src/lib/version.ts';
 
 // The app's own rule code goes into the blocker as text (Node keeps function
 // source, with the types blanked out).
 const platforms = PLATFORM_LIST.map(
-  (p) => `${p.id}: { defaults: ${JSON.stringify(defaultRules(p))}, build: ${p.build} }`,
+  (p) => `${p.id}: { defaults: ${JSON.stringify(defaultRules(p))}, legacy: ${JSON.stringify(LEGACY[p.id])}, build: ${p.build} }`,
 ).join(',\n');
 
 const font = (name: string) => readFileSync(new URL(`../public/fonts/${name}`, import.meta.url)).toString('base64');
@@ -54,6 +55,7 @@ const script = `// ==UserScript==
   var hasGM = typeof GM !== 'undefined' && GM && typeof GM.getValue === 'function';
   ${dayKey}
   ${isToday}
+  ${readStats}
   function zero() { return { youtube: 0, instagram: 0, linkedin: 0 }; }
   function emptyStats() { return { day: dayKey(new Date()), localDay: true, total: 0, today: 0, byApp: zero(), todayByApp: zero() }; }
   function loadStats() {
@@ -61,13 +63,14 @@ const script = `// ==UserScript==
     return Promise.resolve(GM.getValue(STATS_KEY, null)).then(function (raw) {
       var s = null;
       try { s = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) {}
-      if (!s || !s.byApp) s = emptyStats();
+      s = readStats(s) || emptyStats();
       var now = new Date();
       if (!isToday(s.day, s.localDay, now)) { s.today = 0; s.todayByApp = zero(); }
-      var fromOld = !s.localDay;
+      var moved = !s.localDay || s.day !== dayKey(now);
       s.day = dayKey(now); s.localDay = true;
-      // Save an old version's record straight away, or its UTC day could pass for tomorrow's.
-      return fromOld ? Promise.resolve(GM.setValue(STATS_KEY, JSON.stringify(s))).then(function () { return s; }) : s;
+      // Save a new day straight away. An old version's UTC day, or a day from before
+      // the clock went back, could otherwise pass for tomorrow's.
+      return moved ? Promise.resolve(GM.setValue(STATS_KEY, JSON.stringify(s))).then(function () { return s; }) : s;
     }).catch(function () { return emptyStats(); });
   }
 
@@ -83,6 +86,8 @@ const script = `// ==UserScript==
     };
     mark(null);
     loadStats().then(mark);
+    // Notice a new day while the page stays open.
+    setInterval(function () { loadStats().then(mark); }, 30000);
     // Refresh when you come back to RotBlock from another tab.
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'visible') loadStats().then(mark);
@@ -118,7 +123,7 @@ ${platforms}
   }[id];
   var MAX_LINK = 20000; // the app's own links stay under half of this
   function toConfig(text) {
-    var s = readSwitches(JSON.parse(text), PLATFORM.defaults, PLATFORM.build);
+    var s = readSwitches(JSON.parse(text), PLATFORM.defaults, PLATFORM.legacy);
     return s && Object.assign({ enabled: s.enabled, rules: s.rules }, PLATFORM.build(s.rules));
   }
   var KEY = 'rotblock:cfg';

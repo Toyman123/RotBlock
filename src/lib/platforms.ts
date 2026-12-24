@@ -25,10 +25,13 @@ export type FilterConfig = {
     search?: string; // path template with %s
     links: { label: string; href: string }[];
   }[];
-  /** Always empty. Blockers before 1.4.0 fail without it. */
-  textHide: never[];
+  /**
+   * For blockers before 1.4.0 only: hides elements that match `selector` and contain
+   * the text `contains`. Later ones use `ads`.
+   */
+  textHide: { selector: string; contains: string; rule: string }[];
   /** Hide sponsored posts (see isSponsored in engine.ts). */
-  labelHide?: {
+  ads?: {
     /** Elements the site itself marks as an ad. */
     marked: string;
     /** Posts whose header may carry a visible "Promoted" label. */
@@ -36,10 +39,12 @@ export type FilterConfig = {
     header: string;
     /** The line that holds an ordinary post's age, where ads say "Promoted". */
     label: string;
-    /** Lines to check only if the header has no `label` line. */
-    fallback: string;
+    /** What may come before the header without being another author's. */
+    before: string;
+    /** Anything that can be a post or hold one, to tell a post from one shared inside it. */
+    within: string;
     rule: string;
-  }[];
+  };
   /** The switches this was built from. The Safari blocker reads only these and `enabled`. */
   rules?: Record<string, boolean>;
   overlayTop: number;
@@ -91,6 +96,7 @@ export const PLATFORMS: Record<AppId, Platform> = {
           'ytd-guide-entry-renderer:has(a[title="Shorts"])',
           'ytd-mini-guide-entry-renderer[aria-label="Shorts"]',
           'yt-chip-cloud-chip-renderer:has([title="Shorts"])',
+          'grid-shelf-view-model:has(ytm-shorts-lockup-view-model)', 'yt-tab-shape[tab-title="Shorts"]',
         ));
         redirects.push({ from: '^/shorts/([^/?#]+).*$', to: '/watch?v=$1', rule: 'Shorts' });
       }
@@ -112,13 +118,14 @@ export const PLATFORMS: Record<AppId, Platform> = {
       if (r.hideRecommended) {
         css += hide(sel(
           'ytm-item-section-renderer[section-identifier="related-items"]',
-          'ytm-single-column-watch-next-results-renderer ytm-item-section-renderer:not(:first-child)',
+          '.related-items-container',
           'ytd-watch-next-secondary-results-renderer', '#related',
           '.ytp-endscreen-content', '.ytp-ce-element', '.videowall-endscreen', 'ytm-autonav-bar',
         ));
       }
       if (r.hideComments) {
-        css += hide(sel('ytm-comments-entry-point-header-renderer', 'ytm-comment-section-renderer', 'ytd-comments', '#comments', 'ytm-engagement-panel-section-list-renderer[target-id*="comment"]'));
+        css += hide(sel('ytm-comments-entry-point-header-renderer', 'ytm-comment-section-renderer', 'ytd-comments', '#comments', 'ytm-engagement-panel-section-list-renderer[target-id*="comment"]',
+          'yt-video-metadata-carousel-view-model:has(comments-entry-point-teaser-view-model)', 'comments-entry-point-teaser-view-model', '.engagement-panel-comments-section'));
       }
       return { css, redirects, overlays, textHide: [], overlayTop: 48 };
     },
@@ -149,7 +156,7 @@ export const PLATFORMS: Record<AppId, Platform> = {
           to: '/direct/inbox/',
           rule: 'Messages only',
         });
-        css += hide(sel('a[href="/"]', 'a[href="/explore/"]', 'a[href="/reels/"]', 'a[href^="/reels"]', 'a[href="#"][role="link"]:has(svg[aria-label="New post"])', 'svg[aria-label="New post"]'));
+        css += hide(sel('a[href="/"]', 'a[href^="/?"]', 'a[href="/explore/"]', 'a[href="/reels/"]', 'a[href^="/reels"]', 'a[href="#"][role="link"]:has(svg[aria-label="New post"])', 'svg[aria-label="New post"]'));
       }
       if (r.hideReels || r.messagesOnly) {
         css += hide(sel('a[href="/reels/"]', 'a[href^="/reels/"]'));
@@ -187,7 +194,8 @@ export const PLATFORMS: Record<AppId, Platform> = {
       let css = '';
       const redirects: FilterConfig['redirects'] = [];
       const overlays: FilterConfig['overlays'] = [];
-      const labelHide: NonNullable<FilterConfig['labelHide']> = [];
+      const textHide: FilterConfig['textHide'] = [];
+      let ads: FilterConfig['ads'];
       if (r.messagesOnly) {
         redirects.push({
           from: '^(?!/messaging|/login|/checkpoint|/uas|/authwall|/signup|/oauth|/legal|/psettings).*$',
@@ -212,24 +220,30 @@ export const PLATFORMS: Record<AppId, Platform> = {
         });
       }
       if (r.hidePromoted) {
-        labelHide.push({
-          marked: sel(
-            'article[data-is-sponsored]:not([data-is-sponsored="false"])', 'li[data-is-sponsored="true"]',
-            '[data-sponsored-tracking-url]:not([data-sponsored-tracking-url=""])',
-            '[componentkey*="urn:li:sponsoredContentV2"]',
-          ),
-          // Desktop first, then the phone layout.
-          post: '.feed-shared-update-v2, [data-id^="urn:li:activity"], article[data-id="main-feed-card"]',
+        const marked = sel(
+          'article[data-is-sponsored]:not([data-is-sponsored="false"])', 'li[data-is-sponsored="true"]',
+          '[data-sponsored-tracking-url]:not([data-sponsored-tracking-url=""])',
+          '[componentkey*="urn:li:sponsoredContentV2"]',
+        );
+        // Desktop first, then the phone layout.
+        const post = '.feed-shared-update-v2, [data-id^="urn:li:activity"], article[data-id="main-feed-card"]';
+        ads = {
+          marked,
+          post,
           header: '.update-components-actor, .update-components-actor__container, .feed-shared-actor, [data-test-id="main-feed-activity-card__entity-lockup"]',
-          label: '[class*="actor__sub-description"], [data-test-id="main-feed-activity-card__entity-lockup"] time',
-          fallback: '[class*="actor__description"], [data-test-id="main-feed-activity-card__entity-lockup"] :is(p, span)',
+          label: '[class*="actor__sub-description"], [data-test-id="main-feed-activity-card__entity-lockup"] p ~ span',
+          before: '.visually-hidden, .update-components-header, .feed-shared-header, [class*="control-menu"]',
+          within: `${post}, article, [role="listitem"]`,
           rule: 'Promoted',
-        });
+        };
+        // Older blockers can only search a whole post for a word, which hid ordinary
+        // posts too, so they get just the posts LinkedIn marks.
+        textHide.push({ selector: marked, contains: '', rule: 'Promoted' });
       }
       if (r.hideBadges) {
         css += hide(sel('.notification-badge', '.nav-item__badge', '[class*="badge-count"]', '[data-test-notification-badge]'));
       }
-      return { css, redirects, overlays, textHide: [], labelHide, overlayTop: 0 };
+      return { css, redirects, overlays, textHide, ads, overlayTop: 0 };
     },
   },
 };

@@ -145,7 +145,7 @@ function HomeTab({ onOpen }: { onOpen: (p: Platform) => void }) {
         <Rise delay={100}>
           <Paper style={s.setupCard}>
             <Text style={s.setupTitle}>Update the blocker</Text>
-            <Text style={s.setupBody}>Yours still works. Installing it again gets you the latest fixes.</Text>
+            <Text style={s.setupBody}>Yours still blocks feeds, but some LinkedIn ads will show until you update. Installing it again gets you the latest fixes.</Text>
             <View style={{ flexDirection: 'row', marginTop: 14 }}>
               <Button text="Update" onPress={() => router.push('/setup')} haptic="medium" />
             </View>
@@ -356,7 +356,7 @@ function SettingsTab() {
             <Ionicons name={blocker.active ? 'shield-checkmark' : 'shield-outline'} size={20} color={c.ink} />
             <View style={{ flex: 1 }}>
               <Text style={s.setTitle}>{blocker.outdated ? 'Blocker: update ready' : blocker.active ? 'Blocker: active ✓' : isStandalone() ? 'Blocker runs in Safari' : 'Blocker: not detected'}</Text>
-              <Text style={s.setSub}>{blocker.outdated ? 'It still works. Tap, then do step 3 again to get the new look.' : blocker.active ? `Version ${blocker.version} · tap for setup steps` : isStandalone() ? 'Its status can’t be read from the home-screen app. To check it, open rotblock.vercel.app in Safari.' : 'Tap to set it up (one time, about 5 minutes)'}</Text>
+              <Text style={s.setSub}>{blocker.outdated ? 'Tap, then do step 3 again to get the latest fixes.' : blocker.active ? `Version ${blocker.version} · tap for setup steps` : isStandalone() ? 'Its status can’t be read from the home-screen app. To check it, open rotblock.vercel.app in Safari.' : 'Tap to set it up (one time, about 5 minutes)'}</Text>
             </View>
             <Ionicons name='chevron-forward' size={18} color={c.sub} />
           </Press>

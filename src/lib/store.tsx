@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { dayKey, isToday } from './day';
+import { readStats } from './stats';
 import { PLATFORM_LIST, PLATFORMS, defaultRules, type AppId, type FilterConfig } from './platforms';
 
 type AppSettings = { enabled: boolean; rules: Record<string, boolean> };
@@ -67,7 +68,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     AsyncStorage.getItem(KEY)
       .then((raw) => {
         if (!raw) return;
-        const saved = JSON.parse(raw) as Partial<State>;
+        const saved = JSON.parse(raw) as Partial<State> | null;
+        if (!saved || typeof saved !== 'object') return;
         setState((s) => {
           const apps = { ...s.apps };
           for (const p of PLATFORM_LIST) {
@@ -76,8 +78,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           }
           const ss = saved.stats;
           const stats = freshDay({
-            ...s.stats, ...ss, localDay: ss ? ss.localDay : true,
-            byApp: { ...zero(), ...ss?.byApp }, todayByApp: { ...zero(), ...ss?.todayByApp },
+            ...s.stats, ...readStats(ss),
             opens: { ...zero(), ...ss?.opens }, opensToday: { ...zero(), ...ss?.opensToday },
             backouts: { ...zero(), ...ss?.backouts }, backoutsToday: { ...zero(), ...ss?.backoutsToday },
           });

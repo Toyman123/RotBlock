@@ -36,6 +36,8 @@ const ENGINE = String.raw`
 
   var lastOverlay = null;
   var lastPath = null;
+  var counted = null;            // overlay already reported
+  var leaving = null, leftAt = 0; // page being redirected, and since when
 
   function post(m) {
     try { window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify(m)); } catch (e) {}
@@ -48,7 +50,7 @@ const ENGINE = String.raw`
     if (!root) return;
     var s = document.getElementById('rb-style');
     if (!s) { s = document.createElement('style'); s.id = 'rb-style'; root.appendChild(s); }
-    var css = BASE + (cfg.enabled ? cfg.css + (cfg.labelHide && cfg.labelHide.length ? '[data-rb-ad]{display:none!important}' : '') : '');
+    var css = BASE + (cfg.enabled ? cfg.css + (cfg.ads ? '[data-rb-ad]{display:none!important}' : '') : '');
     if (s.textContent !== css) s.textContent = css;
   }
 
@@ -128,13 +130,14 @@ const ENGINE = String.raw`
     el.appendChild(card);
     document.body.appendChild(el);
     document.documentElement.classList.add("rb-ov");
-    post({ type: "blocked", rule: o.rule });
+    if (counted !== o.title) post({ type: "blocked", rule: o.rule });
+    counted = o.title;
   }
 
   function hideOverlay() {
     var el = document.getElementById('rb-ov');
     if (el) el.remove();
-    lastOverlay = null;
+    lastOverlay = counted = null;
     document.documentElement && document.documentElement.classList.remove('rb-ov');
   }
 
@@ -144,24 +147,86 @@ const ENGINE = String.raw`
     return (shown.textContent || '').replace(/[\s\u00a0]+/g, ' ').replace(/[ \u2022\u00b7]+$/, '').trim();
   }
 
+  // ── Ads. Posts are checked once, and again only if something in them changes.
+  var checked = new WeakSet(), changed = true, watcher = null;
+
+  // The post itself, when n is a part of it or a post shared inside it.
+  function outermost(n) {
+    var up;
+    while ((up = n.parentElement && n.parentElement.closest(cfg.ads.within))) n = up;
+    return n;
+  }
+
+  function watch() {
+    if (watcher) return;
+    watcher = new MutationObserver(function (records) {
+      changed = true;
+      if (!cfg.ads) return;
+      var posts = new Set();
+      for (var i = 0, last = null; i < records.length; i++) {
+        var e = records[i].target;
+        if (e === last) continue;
+        last = e;
+        if (e.nodeType !== 1) e = e.parentElement;
+        e = e && e.closest(cfg.ads.within);
+        if (e) posts.add(outermost(e));
+      }
+      posts.forEach(function (p) {
+        checked.delete(p);
+        p.querySelectorAll(cfg.ads.marked + ',' + cfg.ads.post).forEach(function (n) { checked.delete(n); });
+      });
+    });
+    watcher.observe(document, {
+      subtree: true, childList: true, characterData: true, attributes: true,
+      attributeFilter: ['class', 'role', 'data-id', 'data-test-id', 'aria-hidden', 'data-is-sponsored', 'data-sponsored-tracking-url', 'componentkey'],
+    });
+  }
+
+  // Is e the first thing in its post? If an author, picture or text comes before
+  // it, e belongs to something the post shares, not to the post.
+  function leads(e, post) {
+    for (; e !== post; e = e.parentElement) {
+      for (var s = e.previousSibling; s; s = s.previousSibling) {
+        if (s.nodeType === 8 || (s.nodeType === 1 && s.matches(cfg.ads.before))) continue;
+        if ((s.textContent || '').trim()) return false;
+        if (s.nodeType === 1 && (s.matches('a,img') || s.querySelector('a,img'))) return false;
+      }
+    }
+    return true;
+  }
+
   // Only the site's own ad marks or its label line count, never a name, headline
   // or post text. Anything unfamiliar is left visible.
-  function isSponsored(n, t) {
-    if (n.matches(t.marked)) return true;
-    var header = n.querySelector(t.header); // the first one; later ones belong to a shared post
-    if (!header) return false;
-    var line = header.querySelector(t.label);
-    if (line) return /^Promoted( by \S.*)?$/.test(labelText(line));
-    var lines = header.querySelectorAll(t.fallback);
-    for (var k = 0; k < lines.length; k++) if (labelText(lines[k]) === 'Promoted') return true;
-    return false;
+  function isSponsored(n, post) {
+    if (n.matches(cfg.ads.marked)) return leads(n, post);
+    var header = n.querySelector(cfg.ads.header);
+    var line = header && header.querySelector(cfg.ads.label);
+    return !!line && /^Promoted( by \S.*)?$/.test(labelText(line)) && leads(header, post);
+  }
+
+  function hideAds() {
+    watch();
+    if (!changed) return;
+    changed = false;
+    var nodes = document.querySelectorAll(cfg.ads.marked + ',' + cfg.ads.post);
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      if (checked.has(n)) continue;
+      checked.add(n);
+      // Already hidden along with the post around it.
+      if (n.parentElement && n.parentElement.closest('[data-rb-ad]')) continue;
+      var ad = isSponsored(n, outermost(n));
+      if (ad === n.hasAttribute('data-rb-ad')) continue;
+      if (ad) { n.setAttribute('data-rb-ad', ''); post({ type: 'blocked', rule: cfg.ads.rule }); }
+      else n.removeAttribute('data-rb-ad'); // the site reused the element for another post
+    }
   }
 
   function check() {
     ensureStyle();
     if (!cfg.enabled) { hideOverlay(); return; }
     var p = location.pathname;
-    var i, re, labelHide = cfg.labelHide || [];
+    var i, re;
 
     for (i = 0; i < cfg.redirects.length; i++) {
       var r = cfg.redirects[i];
@@ -169,32 +234,25 @@ const ENGINE = String.raw`
       if (re.test(p)) {
         var to = p.replace(re, r.to);
         if (to !== p && to !== p + location.search) {
-          post({ type: 'blocked', rule: r.rule });
+          // The old page keeps running until the new one arrives. Count once, and
+          // try again only if it seems stuck.
+          if (p !== leaving) post({ type: 'blocked', rule: r.rule });
+          else if (Date.now() - leftAt < 10000) return;
+          leaving = p; leftAt = Date.now();
           location.replace(to);
           return;
         }
       }
     }
 
+    leaving = null;
     var hit = null;
     for (i = 0; i < cfg.overlays.length; i++) {
       if (new RegExp(cfg.overlays[i].when).test(p)) { hit = cfg.overlays[i]; break; }
     }
     if (hit) showOverlay(hit); else hideOverlay();
 
-    for (i = 0; i < labelHide.length; i++) {
-      var t = labelHide[i];
-      var nodes = document.querySelectorAll(t.marked + ',' + t.post);
-      for (var j = 0; j < nodes.length; j++) {
-        var n = nodes[j];
-        // Already hidden along with the post around it.
-        if (n.parentElement && n.parentElement.closest('[data-rb-ad]')) continue;
-        var ad = isSponsored(n, t);
-        if (ad === n.hasAttribute('data-rb-ad')) continue;
-        if (ad) { n.setAttribute('data-rb-ad', ''); post({ type: 'blocked', rule: t.rule }); }
-        else n.removeAttribute('data-rb-ad'); // the site reused the element for another post
-      }
-    }
+    if (cfg.ads) hideAds();
 
     if (p !== lastPath) { lastPath = p; post({ type: 'nav', path: p }); }
   }
@@ -207,7 +265,7 @@ const ENGINE = String.raw`
   document.addEventListener('DOMContentLoaded', check);
   setInterval(check, 500);
 
-  window.__rb = { update: function (c) { cfg = c; lastOverlay = null; check(); } };
+  window.__rb = { update: function (c) { cfg = c; lastOverlay = null; checked = new WeakSet(); changed = true; check(); } };
   check();
 })();
 true;

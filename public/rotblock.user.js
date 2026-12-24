@@ -33,6 +33,22 @@
   if (day === dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 12))) return true;
   return !localDay && day === now.toISOString().slice(0, 10);
 }
+  function readStats(raw         )                    {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const s = raw                       ;
+  const ok = (n         )              => typeof n === 'number' && isFinite(n) && n >= 0;
+  const counts = (r     ) => {
+    const one = (id        ) => (r && ok(r[id]) ? r[id] : 0);
+    return { youtube: one('youtube'), instagram: one('instagram'), linkedin: one('linkedin') };
+  };
+  const sum = (r                       ) => r.youtube + r.instagram + r.linkedin;
+  const byApp = counts(s.byApp), todayByApp = counts(s.todayByApp);
+  return {
+    day: String(s.day), localDay: s.localDay === true,
+    total: ok(s.total) ? s.total : sum(byApp), today: ok(s.today) ? s.today : sum(todayByApp),
+    byApp, todayByApp,
+  };
+}
   function zero() { return { youtube: 0, instagram: 0, linkedin: 0 }; }
   function emptyStats() { return { day: dayKey(new Date()), localDay: true, total: 0, today: 0, byApp: zero(), todayByApp: zero() }; }
   function loadStats() {
@@ -40,13 +56,14 @@
     return Promise.resolve(GM.getValue(STATS_KEY, null)).then(function (raw) {
       var s = null;
       try { s = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) {}
-      if (!s || !s.byApp) s = emptyStats();
+      s = readStats(s) || emptyStats();
       var now = new Date();
       if (!isToday(s.day, s.localDay, now)) { s.today = 0; s.todayByApp = zero(); }
-      var fromOld = !s.localDay;
+      var moved = !s.localDay || s.day !== dayKey(now);
       s.day = dayKey(now); s.localDay = true;
-      // Save an old version's record straight away, or its UTC day could pass for tomorrow's.
-      return fromOld ? Promise.resolve(GM.setValue(STATS_KEY, JSON.stringify(s))).then(function () { return s; }) : s;
+      // Save a new day straight away. An old version's UTC day, or a day from before
+      // the clock went back, could otherwise pass for tomorrow's.
+      return moved ? Promise.resolve(GM.setValue(STATS_KEY, JSON.stringify(s))).then(function () { return s; }) : s;
     }).catch(function () { return emptyStats(); });
   }
 
@@ -62,6 +79,8 @@
     };
     mark(null);
     loadStats().then(mark);
+    // Notice a new day while the page stays open.
+    setInterval(function () { loadStats().then(mark); }, 30000);
     // Refresh when you come back to RotBlock from another tab.
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'visible') loadStats().then(mark);
@@ -91,34 +110,30 @@
   // Any website can make such a link, so only the on/off switches are taken from it.
   const sel = (...s          ) => s.join(',\n');
   const hide = (selectors        ) => `${selectors} { display: none !important; }\n`;
-  function readSwitches(value         , defaults                         , build                   )                  {
+  function readSwitches(value         , defaults                         , legacy        )                  {
   const isObject = (x         )                               => Object.prototype.toString.call(x) === '[object Object]';
   if (!isObject(value) || typeof value.enabled !== 'boolean') return null;
-  const keys = Object.keys(defaults);
+  const rules = { ...defaults };
 
   if ('rules' in value) {
     const given = value.rules;
     if (!isObject(given)) return null;
-    const known = keys.filter((k) => Object.prototype.hasOwnProperty.call(given, k));
+    const known = Object.keys(defaults).filter((k) => Object.prototype.hasOwnProperty.call(given, k));
     if (!known.length || known.some((k) => typeof given[k] !== 'boolean')) return null;
-    const rules = { ...defaults };
     for (const k of known) rules[k] = given[k]           ;
     return { enabled: value.enabled, rules };
   }
 
-  // Versions before 1.4.0 sent the finished filters without the switches. Accept
-  // them only if they are exactly what some set of switches produces.
-  const print = (c                       ) =>
-    JSON.stringify([c.css, c.redirects, c.overlays, !!(c.textHide?.length || c.labelHide?.length)]);
-  const wanted = print(value                         );
-  for (let n = 0; n < 2 ** keys.length; n++) {
-    const rules = Object.fromEntries(keys.map((k, i) => [k, !!(n & (1 << i))]));
-    if (print(build(rules)) === wanted) return { enabled: value.enabled, rules };
-  }
-  return null;
+  const text = JSON.stringify([value.css, value.redirects, value.overlays, value.textHide]);
+  let hash = 5381;
+  for (let i = 0; i < text.length; i++) hash = (Math.imul(hash, 33) ^ text.charCodeAt(i)) >>> 0;
+  const n = legacy.prints.split(' ').indexOf(hash.toString(36));
+  if (n < 0) return null;
+  legacy.keys.forEach((k, i) => { if (k in rules) rules[k] = !!(n & (1 << i)); });
+  return { enabled: value.enabled, rules };
 }
   var PLATFORM = {
-youtube: { defaults: {"hideShorts":true,"hideHome":true,"hideRecommended":false,"hideComments":false}, build: (r) => {
+youtube: { defaults: {"hideShorts":true,"hideHome":true,"hideRecommended":false,"hideComments":false}, legacy: {"keys":["hideShorts","hideHome","hideRecommended","hideComments"],"prints":"ue0q96 xbv4yj txr6s9 3riqso 1fc8gb jx1o4a 1fchbiw 1lq4tl5 4353ld 18j7k2o 133j45e ttfwr7 1voxng0 1dhumdd v187ab 1816z6a"}, build: (r) => {
       let css = hide(sel('ytm-mealbar-promo-renderer', 'ytm-statement-banner-renderer', 'ytm-promoted-sparkles-web-renderer', 'ytm-companion-ad-renderer'));
       const redirects                            = [];
       const overlays                           = [];
@@ -135,6 +150,7 @@ youtube: { defaults: {"hideShorts":true,"hideHome":true,"hideRecommended":false,
           'ytd-guide-entry-renderer:has(a[title="Shorts"])',
           'ytd-mini-guide-entry-renderer[aria-label="Shorts"]',
           'yt-chip-cloud-chip-renderer:has([title="Shorts"])',
+          'grid-shelf-view-model:has(ytm-shorts-lockup-view-model)', 'yt-tab-shape[tab-title="Shorts"]',
         ));
         redirects.push({ from: '^/shorts/([^/?#]+).*$', to: '/watch?v=$1', rule: 'Shorts' });
       }
@@ -156,17 +172,18 @@ youtube: { defaults: {"hideShorts":true,"hideHome":true,"hideRecommended":false,
       if (r.hideRecommended) {
         css += hide(sel(
           'ytm-item-section-renderer[section-identifier="related-items"]',
-          'ytm-single-column-watch-next-results-renderer ytm-item-section-renderer:not(:first-child)',
+          '.related-items-container',
           'ytd-watch-next-secondary-results-renderer', '#related',
           '.ytp-endscreen-content', '.ytp-ce-element', '.videowall-endscreen', 'ytm-autonav-bar',
         ));
       }
       if (r.hideComments) {
-        css += hide(sel('ytm-comments-entry-point-header-renderer', 'ytm-comment-section-renderer', 'ytd-comments', '#comments', 'ytm-engagement-panel-section-list-renderer[target-id*="comment"]'));
+        css += hide(sel('ytm-comments-entry-point-header-renderer', 'ytm-comment-section-renderer', 'ytd-comments', '#comments', 'ytm-engagement-panel-section-list-renderer[target-id*="comment"]',
+          'yt-video-metadata-carousel-view-model:has(comments-entry-point-teaser-view-model)', 'comments-entry-point-teaser-view-model', '.engagement-panel-comments-section'));
       }
       return { css, redirects, overlays, textHide: [], overlayTop: 48 };
     } },
-instagram: { defaults: {"messagesOnly":false,"hideReels":true,"blockSharedReels":false,"hideExplore":true,"hideFeed":false}, build: (r) => {
+instagram: { defaults: {"messagesOnly":false,"hideReels":true,"blockSharedReels":false,"hideExplore":true,"hideFeed":false}, legacy: {"keys":["messagesOnly","hideReels","blockSharedReels","hideExplore","hideFeed"],"prints":"19xuaw9 1cvzvzb 1aw0kzy 1cvzvzb pt5ok7 1urj0ut pgk1cs 1urj0ut 18jqpq3 rbgk7t 1q0bauo rbgk7t 6gzua1 ky8x2j 159fvfm ky8x2j 1s60f02 fqelg0 1m8zk6x fqelg0 10ahnls 1s8r3qa 1idcw2z 1s8r3qa am6oto 1kc46su ah9ix3 1kc46su 9w507y 1nka258 1od4hud 1nka258"}, build: (r) => {
       let css = '';
       const redirects                            = [];
       const overlays                           = [];
@@ -177,7 +194,7 @@ instagram: { defaults: {"messagesOnly":false,"hideReels":true,"blockSharedReels"
           to: '/direct/inbox/',
           rule: 'Messages only',
         });
-        css += hide(sel('a[href="/"]', 'a[href="/explore/"]', 'a[href="/reels/"]', 'a[href^="/reels"]', 'a[href="#"][role="link"]:has(svg[aria-label="New post"])', 'svg[aria-label="New post"]'));
+        css += hide(sel('a[href="/"]', 'a[href^="/?"]', 'a[href="/explore/"]', 'a[href="/reels/"]', 'a[href^="/reels"]', 'a[href="#"][role="link"]:has(svg[aria-label="New post"])', 'svg[aria-label="New post"]'));
       }
       if (r.hideReels || r.messagesOnly) {
         css += hide(sel('a[href="/reels/"]', 'a[href^="/reels/"]'));
@@ -196,11 +213,12 @@ instagram: { defaults: {"messagesOnly":false,"hideReels":true,"blockSharedReels"
       }
       return { css, redirects, overlays, textHide: [], overlayTop: 0 };
     } },
-linkedin: { defaults: {"hideFeed":true,"hidePromoted":true,"hideBadges":false,"messagesOnly":false}, build: (r) => {
+linkedin: { defaults: {"hideFeed":true,"hidePromoted":true,"hideBadges":false,"messagesOnly":false}, legacy: {"keys":["hideFeed","hidePromoted","hideBadges","messagesOnly"],"prints":"19xuaw9 w56nik 1kfld5s bgii4l 1gyaup1 s1jeo0 1u6ylv0 9hh51l iu6amb i5xcfa 19wsqtm s88gbz 1h80ihb 131qpbe 2lne2u r9gy77"}, build: (r) => {
       let css = '';
       const redirects                            = [];
       const overlays                           = [];
-      const labelHide                                         = [];
+      const textHide                           = [];
+      let ads                     ;
       if (r.messagesOnly) {
         redirects.push({
           from: '^(?!/messaging|/login|/checkpoint|/uas|/authwall|/signup|/oauth|/legal|/psettings).*$',
@@ -225,29 +243,35 @@ linkedin: { defaults: {"hideFeed":true,"hidePromoted":true,"hideBadges":false,"m
         });
       }
       if (r.hidePromoted) {
-        labelHide.push({
-          marked: sel(
-            'article[data-is-sponsored]:not([data-is-sponsored="false"])', 'li[data-is-sponsored="true"]',
-            '[data-sponsored-tracking-url]:not([data-sponsored-tracking-url=""])',
-            '[componentkey*="urn:li:sponsoredContentV2"]',
-          ),
-          // Desktop first, then the phone layout.
-          post: '.feed-shared-update-v2, [data-id^="urn:li:activity"], article[data-id="main-feed-card"]',
+        const marked = sel(
+          'article[data-is-sponsored]:not([data-is-sponsored="false"])', 'li[data-is-sponsored="true"]',
+          '[data-sponsored-tracking-url]:not([data-sponsored-tracking-url=""])',
+          '[componentkey*="urn:li:sponsoredContentV2"]',
+        );
+        // Desktop first, then the phone layout.
+        const post = '.feed-shared-update-v2, [data-id^="urn:li:activity"], article[data-id="main-feed-card"]';
+        ads = {
+          marked,
+          post,
           header: '.update-components-actor, .update-components-actor__container, .feed-shared-actor, [data-test-id="main-feed-activity-card__entity-lockup"]',
-          label: '[class*="actor__sub-description"], [data-test-id="main-feed-activity-card__entity-lockup"] time',
-          fallback: '[class*="actor__description"], [data-test-id="main-feed-activity-card__entity-lockup"] :is(p, span)',
+          label: '[class*="actor__sub-description"], [data-test-id="main-feed-activity-card__entity-lockup"] p ~ span',
+          before: '.visually-hidden, .update-components-header, .feed-shared-header, [class*="control-menu"]',
+          within: `${post}, article, [role="listitem"]`,
           rule: 'Promoted',
-        });
+        };
+        // Older blockers can only search a whole post for a word, which hid ordinary
+        // posts too, so they get just the posts LinkedIn marks.
+        textHide.push({ selector: marked, contains: '', rule: 'Promoted' });
       }
       if (r.hideBadges) {
         css += hide(sel('.notification-badge', '.nav-item__badge', '[class*="badge-count"]', '[data-test-notification-badge]'));
       }
-      return { css, redirects, overlays, textHide: [], labelHide, overlayTop: 0 };
+      return { css, redirects, overlays, textHide, ads, overlayTop: 0 };
     } }
   }[id];
   var MAX_LINK = 20000; // the app's own links stay under half of this
   function toConfig(text) {
-    var s = readSwitches(JSON.parse(text), PLATFORM.defaults, PLATFORM.build);
+    var s = readSwitches(JSON.parse(text), PLATFORM.defaults, PLATFORM.legacy);
     return s && Object.assign({ enabled: s.enabled, rules: s.rules }, PLATFORM.build(s.rules));
   }
   var KEY = 'rotblock:cfg';
@@ -374,6 +398,8 @@ linkedin: { defaults: {"hideFeed":true,"hidePromoted":true,"hideBadges":false,"m
 
   var lastOverlay = null;
   var lastPath = null;
+  var counted = null;            // overlay already reported
+  var leaving = null, leftAt = 0; // page being redirected, and since when
 
   function post(m) {
     try { window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify(m)); } catch (e) {}
@@ -386,7 +412,7 @@ linkedin: { defaults: {"hideFeed":true,"hidePromoted":true,"hideBadges":false,"m
     if (!root) return;
     var s = document.getElementById('rb-style');
     if (!s) { s = document.createElement('style'); s.id = 'rb-style'; root.appendChild(s); }
-    var css = BASE + (cfg.enabled ? cfg.css + (cfg.labelHide && cfg.labelHide.length ? '[data-rb-ad]{display:none!important}' : '') : '');
+    var css = BASE + (cfg.enabled ? cfg.css + (cfg.ads ? '[data-rb-ad]{display:none!important}' : '') : '');
     if (s.textContent !== css) s.textContent = css;
   }
 
@@ -466,13 +492,14 @@ linkedin: { defaults: {"hideFeed":true,"hidePromoted":true,"hideBadges":false,"m
     el.appendChild(card);
     document.body.appendChild(el);
     document.documentElement.classList.add("rb-ov");
-    post({ type: "blocked", rule: o.rule });
+    if (counted !== o.title) post({ type: "blocked", rule: o.rule });
+    counted = o.title;
   }
 
   function hideOverlay() {
     var el = document.getElementById('rb-ov');
     if (el) el.remove();
-    lastOverlay = null;
+    lastOverlay = counted = null;
     document.documentElement && document.documentElement.classList.remove('rb-ov');
   }
 
@@ -482,24 +509,86 @@ linkedin: { defaults: {"hideFeed":true,"hidePromoted":true,"hideBadges":false,"m
     return (shown.textContent || '').replace(/[\s\u00a0]+/g, ' ').replace(/[ \u2022\u00b7]+$/, '').trim();
   }
 
+  // ── Ads. Posts are checked once, and again only if something in them changes.
+  var checked = new WeakSet(), changed = true, watcher = null;
+
+  // The post itself, when n is a part of it or a post shared inside it.
+  function outermost(n) {
+    var up;
+    while ((up = n.parentElement && n.parentElement.closest(cfg.ads.within))) n = up;
+    return n;
+  }
+
+  function watch() {
+    if (watcher) return;
+    watcher = new MutationObserver(function (records) {
+      changed = true;
+      if (!cfg.ads) return;
+      var posts = new Set();
+      for (var i = 0, last = null; i < records.length; i++) {
+        var e = records[i].target;
+        if (e === last) continue;
+        last = e;
+        if (e.nodeType !== 1) e = e.parentElement;
+        e = e && e.closest(cfg.ads.within);
+        if (e) posts.add(outermost(e));
+      }
+      posts.forEach(function (p) {
+        checked.delete(p);
+        p.querySelectorAll(cfg.ads.marked + ',' + cfg.ads.post).forEach(function (n) { checked.delete(n); });
+      });
+    });
+    watcher.observe(document, {
+      subtree: true, childList: true, characterData: true, attributes: true,
+      attributeFilter: ['class', 'role', 'data-id', 'data-test-id', 'aria-hidden', 'data-is-sponsored', 'data-sponsored-tracking-url', 'componentkey'],
+    });
+  }
+
+  // Is e the first thing in its post? If an author, picture or text comes before
+  // it, e belongs to something the post shares, not to the post.
+  function leads(e, post) {
+    for (; e !== post; e = e.parentElement) {
+      for (var s = e.previousSibling; s; s = s.previousSibling) {
+        if (s.nodeType === 8 || (s.nodeType === 1 && s.matches(cfg.ads.before))) continue;
+        if ((s.textContent || '').trim()) return false;
+        if (s.nodeType === 1 && (s.matches('a,img') || s.querySelector('a,img'))) return false;
+      }
+    }
+    return true;
+  }
+
   // Only the site's own ad marks or its label line count, never a name, headline
   // or post text. Anything unfamiliar is left visible.
-  function isSponsored(n, t) {
-    if (n.matches(t.marked)) return true;
-    var header = n.querySelector(t.header); // the first one; later ones belong to a shared post
-    if (!header) return false;
-    var line = header.querySelector(t.label);
-    if (line) return /^Promoted( by \S.*)?$/.test(labelText(line));
-    var lines = header.querySelectorAll(t.fallback);
-    for (var k = 0; k < lines.length; k++) if (labelText(lines[k]) === 'Promoted') return true;
-    return false;
+  function isSponsored(n, post) {
+    if (n.matches(cfg.ads.marked)) return leads(n, post);
+    var header = n.querySelector(cfg.ads.header);
+    var line = header && header.querySelector(cfg.ads.label);
+    return !!line && /^Promoted( by \S.*)?$/.test(labelText(line)) && leads(header, post);
+  }
+
+  function hideAds() {
+    watch();
+    if (!changed) return;
+    changed = false;
+    var nodes = document.querySelectorAll(cfg.ads.marked + ',' + cfg.ads.post);
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      if (checked.has(n)) continue;
+      checked.add(n);
+      // Already hidden along with the post around it.
+      if (n.parentElement && n.parentElement.closest('[data-rb-ad]')) continue;
+      var ad = isSponsored(n, outermost(n));
+      if (ad === n.hasAttribute('data-rb-ad')) continue;
+      if (ad) { n.setAttribute('data-rb-ad', ''); post({ type: 'blocked', rule: cfg.ads.rule }); }
+      else n.removeAttribute('data-rb-ad'); // the site reused the element for another post
+    }
   }
 
   function check() {
     ensureStyle();
     if (!cfg.enabled) { hideOverlay(); return; }
     var p = location.pathname;
-    var i, re, labelHide = cfg.labelHide || [];
+    var i, re;
 
     for (i = 0; i < cfg.redirects.length; i++) {
       var r = cfg.redirects[i];
@@ -507,32 +596,25 @@ linkedin: { defaults: {"hideFeed":true,"hidePromoted":true,"hideBadges":false,"m
       if (re.test(p)) {
         var to = p.replace(re, r.to);
         if (to !== p && to !== p + location.search) {
-          post({ type: 'blocked', rule: r.rule });
+          // The old page keeps running until the new one arrives. Count once, and
+          // try again only if it seems stuck.
+          if (p !== leaving) post({ type: 'blocked', rule: r.rule });
+          else if (Date.now() - leftAt < 10000) return;
+          leaving = p; leftAt = Date.now();
           location.replace(to);
           return;
         }
       }
     }
 
+    leaving = null;
     var hit = null;
     for (i = 0; i < cfg.overlays.length; i++) {
       if (new RegExp(cfg.overlays[i].when).test(p)) { hit = cfg.overlays[i]; break; }
     }
     if (hit) showOverlay(hit); else hideOverlay();
 
-    for (i = 0; i < labelHide.length; i++) {
-      var t = labelHide[i];
-      var nodes = document.querySelectorAll(t.marked + ',' + t.post);
-      for (var j = 0; j < nodes.length; j++) {
-        var n = nodes[j];
-        // Already hidden along with the post around it.
-        if (n.parentElement && n.parentElement.closest('[data-rb-ad]')) continue;
-        var ad = isSponsored(n, t);
-        if (ad === n.hasAttribute('data-rb-ad')) continue;
-        if (ad) { n.setAttribute('data-rb-ad', ''); post({ type: 'blocked', rule: t.rule }); }
-        else n.removeAttribute('data-rb-ad'); // the site reused the element for another post
-      }
-    }
+    if (cfg.ads) hideAds();
 
     if (p !== lastPath) { lastPath = p; post({ type: 'nav', path: p }); }
   }
@@ -545,7 +627,7 @@ linkedin: { defaults: {"hideFeed":true,"hidePromoted":true,"hideBadges":false,"m
   document.addEventListener('DOMContentLoaded', check);
   setInterval(check, 500);
 
-  window.__rb = { update: function (c) { cfg = c; lastOverlay = null; check(); } };
+  window.__rb = { update: function (c) { cfg = c; lastOverlay = null; checked = new WeakSet(); changed = true; check(); } };
   check();
 })();
 true;
