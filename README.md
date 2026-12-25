@@ -1,18 +1,18 @@
-# Stillwane
+# RotBlock
 
 YouTube, Instagram and LinkedIn without Shorts, Reels or the endless feed.
 
-Live: **https://stillwane.vercel.app**
+Live: **https://rotblock.vercel.app**
 
 ## How it works
 
-Stillwane is an Expo (React Native) app that ships two ways:
+RotBlock is an Expo (React Native) app that ships two ways:
 
 - **iPhone (web app + Safari blocker).** The app is a home-screen web app. Blocking is done by a
   Safari userscript (`public/rotblock.user.js`) run by the free
-  [Userscripts](https://apps.apple.com/app/userscripts/id1463298887) app. Tapping an app in Stillwane
+  [Userscripts](https://apps.apple.com/app/userscripts/id1463298887) app. Tapping an app in RotBlock
   hands the link to Safari with your current filters attached (`#rb=...`).
-- **Native build (Android / TestFlight).** Opens each site in Stillwane's own WebView and injects the
+- **Native build (Android / TestFlight).** Opens each site in RotBlock's own WebView and injects the
   same filter engine — no browser bar.
 
 Both use one filter engine (`src/lib/engine.ts`) and one set of rules (`src/lib/platforms.ts`).
@@ -27,10 +27,10 @@ Both use one filter engine (`src/lib/engine.ts`) and one set of rules (`src/lib/
 
 ## iPhone setup
 
-1. Open https://stillwane.vercel.app in Safari → Share → **Add to Home Screen**.
+1. Open https://rotblock.vercel.app in Safari → Share → **Add to Home Screen**.
 2. Install **Userscripts** from the App Store and open it once.
 3. Settings → Apps → Safari → Extensions → Userscripts → on, All Websites → Allow.
-4. In Safari go to **stillwane.vercel.app/install** → puzzle piece → Userscripts → **Install**.
+4. In Safari go to **rotblock.vercel.app/install** → puzzle piece → Userscripts → **Install**.
 5. Delete the real YouTube / Instagram / LinkedIn apps so links open in Safari.
 
 ## Development

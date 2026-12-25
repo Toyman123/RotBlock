@@ -12,7 +12,7 @@ type State = {
   stats: { total: number; today: number; day: string; byApp: Record<AppId, number>; todayByApp: Record<AppId, number>;
     /** Set when `day` is the phone's local day. Earlier versions saved the UTC day. */
     localDay?: boolean;
-    /** Opens through Stillwane, and times you backed out on the pause screen. */
+    /** Opens through RotBlock, and times you backed out on the pause screen. */
     opens: Record<AppId, number>; opensToday: Record<AppId, number>;
     backouts: Record<AppId, number>; backoutsToday: Record<AppId, number> };
   /** askIntent: show the "What are you here for?" sheet before opening an app. */

@@ -1,5 +1,5 @@
 // ==UserScript==
-// @name         Stillwane
+// @name         RotBlock
 // @description  Hides Shorts, Reels and endless feeds on YouTube, Instagram and LinkedIn.
 // @version      1.4.0
 // @match        *://m.youtube.com/*
@@ -9,15 +9,14 @@
 // @match        *://instagram.com/*
 // @match        *://www.linkedin.com/*
 // @match        *://linkedin.com/*
-// @match        *://stillwane.vercel.app/*
 // @match        *://rotblock.vercel.app/*
 // @match        *://localhost/*
 // @run-at       document-start
 // @inject-into  content
 // @grant        GM.getValue
 // @grant        GM.setValue
-// @updateURL    https://stillwane.vercel.app/rotblock.user.js
-// @downloadURL  https://stillwane.vercel.app/rotblock.user.js
+// @updateURL    https://rotblock.vercel.app/rotblock.user.js
+// @downloadURL  https://rotblock.vercel.app/rotblock.user.js
 // ==/UserScript==
 
 (function () {
@@ -70,8 +69,8 @@
 
   var host = location.hostname.replace(/^(www|m)\./, '');
 
-  // ── On the Stillwane site: tell the app the blocker is installed, and hand it the counts.
-  if (host === 'stillwane.vercel.app' || host === 'rotblock.vercel.app' || host === 'localhost') {
+  // ── On the RotBlock site: tell the app the blocker is installed, and hand it the counts.
+  if (host === 'rotblock.vercel.app' || host === 'localhost') {
     var mark = function (stats) {
       var root = document.documentElement;
       if (!root) return;
@@ -82,7 +81,7 @@
     loadStats().then(mark);
     // Notice a new day while the page stays open.
     setInterval(function () { loadStats().then(mark); }, 30000);
-    // Refresh when you come back to Stillwane from another tab.
+    // Refresh when you come back to RotBlock from another tab.
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'visible') loadStats().then(mark);
     });
@@ -107,7 +106,7 @@
     }).catch(function () {});
   }
 
-  // ── Filters: from the Stillwane link (#rb=...), else last saved, else defaults.
+  // ── Filters: from the RotBlock link (#rb=...), else last saved, else defaults.
   // Any website can make such a link, so only the on/off switches are taken from it.
   const sel = (...s          ) => s.join(',\n');
   const hide = (selectors        ) => `${selectors} { display: none !important; }\n`;
@@ -314,13 +313,13 @@ linkedin: { defaults: {"hideFeed":true,"hidePromoted":true,"hideBadges":false,"m
 
   var FONT = 'font-family:"RB Grotesk",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;';
 
-  // ── "Stillwane is on" tag, once per tab, so you can see the blocker running.
+  // ── "RotBlock is on" tag, once per tab, so you can see the blocker running.
   whenBody(function () {
     try { if (sessionStorage.getItem('rotblock:tag')) return; sessionStorage.setItem('rotblock:tag', '1'); } catch (e) {}
     var tag = el('div', FONT + 'position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translate(-50%,-8px);' +
       'z-index:2147483647;background:#2B1A10;color:#F7EEDA;font-size:14px;font-weight:600;padding:9px 14px;border-radius:3px;' +
       'opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.25)',
-      saved && saved.enabled === false ? 'Stillwane is paused' : 'Stillwane is on \u2713');
+      saved && saved.enabled === false ? 'RotBlock is paused' : 'RotBlock is on \u2713');
     document.body.appendChild(tag);
     requestAnimationFrame(function () { tag.style.opacity = '1'; tag.style.transform = 'translate(-50%,0)'; });
     setTimeout(function () { tag.style.opacity = '0'; setTimeout(function () { tag.remove(); }, 400); }, 2200);
@@ -354,7 +353,7 @@ linkedin: { defaults: {"hideFeed":true,"hidePromoted":true,"hideBadges":false,"m
     var wrap = el('div', FONT + 'position:fixed;inset:0;z-index:2147483647;background:rgba(28,19,13,.6);display:flex;align-items:flex-end;justify-content:center');
     wrap.id = 'rb-login';
     var sheet = el('div', 'width:100%;max-width:520px;background:#F7EEDA;border-radius:3px 3px 0 0;padding:24px 22px calc(env(safe-area-inset-bottom,0px) + 22px);box-sizing:border-box');
-    sheet.appendChild(el('div', 'font-family:"RB Fell",Georgia,serif;font-size:18px;letter-spacing:.5px;color:#664D39', 'STILLWANE'));
+    sheet.appendChild(el('div', 'font-family:"RB Fell",Georgia,serif;font-size:18px;letter-spacing:.5px;color:#664D39', 'ROTBLOCK'));
     sheet.appendChild(el('div', 'font-family:"RB Fell",Georgia,serif;font-size:34px;line-height:1.12;font-weight:400;color:#2B1A10;margin:4px 0 8px', 'Sign in to ' + name));
     sheet.appendChild(el('div', 'font-size:15px;line-height:1.45;color:#664D39;margin-bottom:20px', (id === 'youtube' ? 'You\u2019re signed out, so your subscriptions and history won\u2019t show.' : 'You\u2019re signed out, so your messages won\u2019t show.') + ' Your filters work either way.'));
     var go = el('a', 'display:block;text-align:center;background:#2B1A10;color:#F7EEDA;text-decoration:none;font-size:17px;font-weight:600;padding:15px;border-radius:3px', 'Sign in');
@@ -488,7 +487,7 @@ linkedin: { defaults: {"hideFeed":true,"hidePromoted":true,"hideBadges":false,"m
       links.appendChild(a);
     }
     card.appendChild(links);
-    card.appendChild(h("div", "rb-foot", "BLOCKED BY STILLWANE"));
+    card.appendChild(h("div", "rb-foot", "BLOCKED BY ROTBLOCK"));
     el.appendChild(grain());
     el.appendChild(card);
     document.body.appendChild(el);

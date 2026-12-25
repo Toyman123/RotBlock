@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Stillwane: keep the apps, lose the rot</title>
+<title>RotBlock: keep the apps, lose the rot</title>
 <meta name="description" content="YouTube without Shorts. Instagram without Reels. LinkedIn without the endless feed. Free for iPhone." />
 <link rel="icon" type="image/png" href="/favicon.png" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -147,7 +147,7 @@
 
 <nav id="nav">
   <div class="wrap">
-    <a href="#" class="word">STILLWANE</a>
+    <a href="#" class="word">ROTBLOCK</a>
     <div class="links">
       <a href="#apps" class="text">What it blocks</a>
       <a href="#how" class="text">How it works</a>
@@ -179,11 +179,11 @@
             <div class="vid"><img src="/photos/feed-friends.webp" alt="" /></div>
           </div>
         </div>
-        <figcaption><b>Without Stillwane</b>YouTube opens on a feed. Example feed.</figcaption>
+        <figcaption><b>Without RotBlock</b>YouTube opens on a feed. Example feed.</figcaption>
       </figure>
       <figure>
-        <div class="print" style="--tilt:.7deg"><img src="/screens/blocked.webp" alt="Stillwane's page in place of the YouTube home feed. It asks: What did you come here for? Below are a search box and links to Subscriptions, Library and History." width="780" height="1120" /></div>
-        <figcaption><b>With Stillwane</b>YouTube opens on a search box.</figcaption>
+        <div class="print" style="--tilt:.7deg"><img src="/screens/blocked.webp" alt="RotBlock's page in place of the YouTube home feed. It asks: What did you come here for? Below are a search box and links to Subscriptions, Library and History." width="780" height="1120" /></div>
+        <figcaption><b>With RotBlock</b>YouTube opens on a search box.</figcaption>
       </figure>
     </div>
   </div>
@@ -217,9 +217,9 @@
       <p class="kicker">How it works</p>
       <h2>Set it up once. Takes about five minutes.</h2>
       <div class="steps">
-        <div class="step"><div class="n">1</div><h3>Add Stillwane to your home screen</h3><p>Open stillwane.vercel.app in Safari, tap Share, then Add to Home Screen.</p></div>
-        <div class="step"><div class="n">2</div><h3>Turn on the blocker</h3><p>Install the free Userscripts app and add Stillwane's blocker. The app walks you through it.</p></div>
-        <div class="step"><div class="n">3</div><h3>Open your apps from Stillwane</h3><p>Pick what disappears with a switch. Delete the original apps so nothing slips through.</p></div>
+        <div class="step"><div class="n">1</div><h3>Add RotBlock to your home screen</h3><p>Open rotblock.vercel.app in Safari, tap Share, then Add to Home Screen.</p></div>
+        <div class="step"><div class="n">2</div><h3>Turn on the blocker</h3><p>Install the free Userscripts app and add RotBlock's blocker. The app walks you through it.</p></div>
+        <div class="step"><div class="n">3</div><h3>Open your apps from RotBlock</h3><p>Pick what disappears with a switch. Delete the original apps so nothing slips through.</p></div>
       </div>
     </div>
   </section>
@@ -229,15 +229,15 @@
       <div>
         <p class="kicker">The app</p>
         <h2>Pick what disappears with a switch.</h2>
-        <p class="lede">Each app has its own filters, and you can pause any of them. Stillwane adds up what it blocked and estimates the time you saved.</p>
+        <p class="lede">Each app has its own filters, and you can pause any of them. RotBlock adds up what it blocked and estimates the time you saved.</p>
       </div>
       <div class="pair">
         <figure>
-          <div class="print" style="--tilt:-.6deg"><img src="/screens/home.webp" alt="Stillwane home screen: time saved today, 47 minutes, and the list of apps with what is blocked in each." width="780" height="1380" loading="lazy" /></div>
+          <div class="print" style="--tilt:-.6deg"><img src="/screens/home.webp" alt="RotBlock home screen: time saved today, 47 minutes, and the list of apps with what is blocked in each." width="780" height="1380" loading="lazy" /></div>
           <figcaption><b>Home</b>Time saved, and your three apps. Example data.</figcaption>
         </figure>
         <figure>
-          <div class="print" style="--tilt:.8deg"><img src="/screens/filters.webp" alt="Stillwane filters for YouTube: switches for Shorts, home feed, recommendations and comments." width="780" height="1380" loading="lazy" /></div>
+          <div class="print" style="--tilt:.8deg"><img src="/screens/filters.webp" alt="RotBlock filters for YouTube: switches for Shorts, home feed, recommendations and comments." width="780" height="1380" loading="lazy" /></div>
           <figcaption><b>Filters</b>One switch for each thing you can hide.</figcaption>
         </figure>
       </div>
@@ -249,9 +249,9 @@
       <div class="paper get">
         <div>
           <h2>Scan to get it on your phone.</h2>
-          <p>Stillwane lives on your iPhone. Point your camera at the code and it opens in Safari, ready to add to your home screen.</p>
+          <p>RotBlock lives on your iPhone. Point your camera at the code and it opens in Safari, ready to add to your home screen.</p>
         </div>
-        <div class="qr"><div id="qr"></div><small>stillwane.vercel.app</small></div>
+        <div class="qr"><div id="qr"></div><small>rotblock.vercel.app</small></div>
       </div>
     </div>
   </section>
@@ -259,7 +259,7 @@
 
 <footer>
   <div class="wrap">
-    <span class="word" style="color:var(--ink);font-size:20px">STILLWANE</span>
+    <span class="word" style="color:var(--ink);font-size:20px">ROTBLOCK</span>
     <span><a href="/?app=1">Open the web app</a> &middot; Made to be closed.</span>
   </div>
 </footer>
@@ -268,7 +268,7 @@
 (function () {
   // QR code to the app
   try {
-    var q = qrcode(0, 'M'); q.addData('https://stillwane.vercel.app'); q.make();
+    var q = qrcode(0, 'M'); q.addData('https://rotblock.vercel.app'); q.make();
     document.getElementById('qr').innerHTML = q.createSvgTag({ cellSize: 6, margin: 0, scalable: true });
   } catch (e) {}
 

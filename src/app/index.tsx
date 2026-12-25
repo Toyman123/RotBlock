@@ -15,7 +15,7 @@ import { MINUTES_PER_BLOCK, colors as c, fonts as f, radius, useGround } from '.
 
 /**
  * Home-screen web-app mode on iPhone: the blocker runs in Safari, not here, so
- * its status and counts can't be read. Show what Stillwane itself knows instead.
+ * its status and counts can't be read. Show what RotBlock itself knows instead.
  */
 const useLimited = () => {
   const blocker = useBlocker();
@@ -109,12 +109,12 @@ function HomeTab({ onOpen }: { onOpen: (p: Platform) => void }) {
       <View style={s.wrap}>
       {limited ? (
         <Rise delay={60} style={s.hero}>
-          <Text style={[s.h2, { color: g.ink }]}>Opened through Stillwane today</Text>
+          <Text style={[s.h2, { color: g.ink }]}>Opened through RotBlock today</Text>
           <View style={s.bigRow}>
             <CountUp value={sum(stats.opensToday)} style={[s.big, { color: g.ink }]} />
             <Text style={[s.bigUnit, { color: g.ink }]}>{sum(stats.opensToday) === 1 ? 'time' : 'times'}</Text>
           </View>
-          <Text style={[s.heroSub, { color: g.sub }]}>Blocking happens in Safari. Time saved shows when Stillwane is opened in Safari.</Text>
+          <Text style={[s.heroSub, { color: g.sub }]}>Blocking happens in Safari. Time saved shows when RotBlock is opened in Safari.</Text>
         </Rise>
       ) : (
       <Rise delay={60} style={s.hero}>
@@ -231,7 +231,7 @@ function StatsTab() {
       <Rise delay={40} style={{ marginTop: 16 }}>
         <Text style={[s.h1, { color: g.ink }]}>Stats</Text>
         <Segmented value={range} onChange={setRange} options={[{ value: 'today', label: 'Today' }, { value: 'all', label: 'All time' }]} />
-        {limited && <Text style={[s.note, { color: g.sub }]}>These counts come from the blocker in Safari. Open stillwane.vercel.app in Safari to see them.</Text>}
+        {limited && <Text style={[s.note, { color: g.sub }]}>These counts come from the blocker in Safari. Open rotblock.vercel.app in Safari to see them.</Text>}
       </Rise>
 
       <Rise delay={120} key={range} style={{ marginTop: 24 }}>
@@ -356,7 +356,7 @@ function SettingsTab() {
             <Ionicons name={blocker.active ? 'shield-checkmark' : 'shield-outline'} size={20} color={c.ink} />
             <View style={{ flex: 1 }}>
               <Text style={s.setTitle}>{blocker.outdated ? 'Blocker: update ready' : blocker.active ? 'Blocker: active ✓' : isStandalone() ? 'Blocker runs in Safari' : 'Blocker: not detected'}</Text>
-              <Text style={s.setSub}>{blocker.outdated ? 'Tap, then do step 3 again to get the latest fixes.' : blocker.active ? `Version ${blocker.version} · tap for setup steps` : isStandalone() ? 'Its status can’t be read from the home-screen app. To check it, open stillwane.vercel.app in Safari.' : 'Tap to set it up (one time, about 5 minutes)'}</Text>
+              <Text style={s.setSub}>{blocker.outdated ? 'Tap, then do step 3 again to get the latest fixes.' : blocker.active ? `Version ${blocker.version} · tap for setup steps` : isStandalone() ? 'Its status can’t be read from the home-screen app. To check it, open rotblock.vercel.app in Safari.' : 'Tap to set it up (one time, about 5 minutes)'}</Text>
             </View>
             <Ionicons name='chevron-forward' size={18} color={c.sub} />
           </Press>
@@ -391,8 +391,8 @@ function SettingsTab() {
         <Text style={[s.groupLabel, { color: g.ink }]}>How it works</Text>
         <Text style={[s.about, { color: g.sub }]}>
           {IS_WEB
-            ? 'Stillwane opens YouTube, Instagram and LinkedIn in Safari, where the Stillwane blocker hides Shorts, Reels and feeds. Delete the real apps so links can\x27t jump into them.'
-            : "Stillwane opens the web versions of YouTube, Instagram and LinkedIn and filters them as they load. It can't change the real apps installed on your phone — so move those off your home screen and open them from here instead."}
+            ? 'RotBlock opens YouTube, Instagram and LinkedIn in Safari, where the RotBlock blocker hides Shorts, Reels and feeds. Delete the real apps so links can\x27t jump into them.'
+            : "RotBlock opens the web versions of YouTube, Instagram and LinkedIn and filters them as they load. It can't change the real apps installed on your phone — so move those off your home screen and open them from here instead."}
         </Text>
       </Rise>
     </>

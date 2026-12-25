@@ -8,7 +8,7 @@ export const IS_WEB = RNPlatform.OS === 'web';
 
 /**
  * True when opened as a standalone home-screen web app. Safari add-ons (the
- * Stillwane blocker) don't run in this mode, and ordinary links open in an
+ * RotBlock blocker) don't run in this mode, and ordinary links open in an
  * in-app sheet where they don't run either — see openInSafari().
  */
 export function isStandalone(): boolean {
@@ -20,12 +20,12 @@ export function isStandalone(): boolean {
 const isIOS = () => typeof navigator !== 'undefined' && /iPhone|iPad|iPod/.test(navigator.userAgent);
 
 /**
- * Open a link in the real Safari app, where the Stillwane blocker runs.
+ * Open a link in the real Safari app, where the RotBlock blocker runs.
  *
  * From the home-screen web app on iPhone, a plain link opens in an in-app
  * sheet that runs no Safari add-ons. The x-safari- prefix asks iOS to hand
  * the link to Safari itself. That's unconfirmed on every iOS version, so if
- * Stillwane is still on screen shortly after, fall back to a normal new window.
+ * RotBlock is still on screen shortly after, fall back to a normal new window.
  *
  * Must be called inside the tap handler, or the browser treats it as a pop-up.
  */
@@ -46,8 +46,8 @@ export function openInSafari(url: string) {
 
 /**
  * Open an app filtered.
- * - Native (Expo build): Stillwane's own filtered browser screen.
- * - Web app: the real site in Safari, where the Stillwane Safari add-on does
+ * - Native (Expo build): RotBlock's own filtered browser screen.
+ * - Web app: the real site in Safari, where the RotBlock Safari add-on does
  *   the blocking. Your current filters ride along in the link (#rb=...) so the
  *   add-on always matches the switches in the app. The hash never reaches the
  *   site's server.

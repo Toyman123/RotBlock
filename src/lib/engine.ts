@@ -125,7 +125,7 @@ const ENGINE = String.raw`
       links.appendChild(a);
     }
     card.appendChild(links);
-    card.appendChild(h("div", "rb-foot", "BLOCKED BY STILLWANE"));
+    card.appendChild(h("div", "rb-foot", "BLOCKED BY ROTBLOCK"));
     el.appendChild(grain());
     el.appendChild(card);
     document.body.appendChild(el);

@@ -32,7 +32,7 @@ type PressProps = {
 
 /**
  * Sinks slightly on press and ticks the haptic engine.
- * Every tappable thing in Stillwane goes through this.
+ * Every tappable thing in RotBlock goes through this.
  */
 export function Press({ children, onPress, style, depth = 0.97, haptic = 'light', label, hitSlop, outerStyle }: PressProps) {
   const press = useState(() => new Animated.Value(0))[0];
@@ -192,7 +192,7 @@ export function Toggle({ value, onChange }: { value: boolean; onChange: (v: bool
 
 export function Wordmark({ size = 24 }: { size?: number }) {
   const g = useGround();
-  return <Text style={{ fontFamily: fonts.display, fontSize: size, letterSpacing: size * 0.03, color: g.ink }}>STILLWANE</Text>;
+  return <Text style={{ fontFamily: fonts.display, fontSize: size, letterSpacing: size * 0.03, color: g.ink }}>ROTBLOCK</Text>;
 }
 
 const s = StyleSheet.create({

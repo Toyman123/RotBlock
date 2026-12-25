@@ -15,7 +15,7 @@ function upToDate(s: BlockStats | null): BlockStats | null {
 export type BlockerInfo = { active: boolean; outdated: boolean; version: string | null; stats: BlockStats | null };
 
 /**
- * Reads what the Stillwane Safari blocker leaves on this page (see
+ * Reads what the RotBlock Safari blocker leaves on this page (see
  * scripts/build-userscript.mts): whether it's installed, and its block counts.
  */
 function read(): BlockerInfo {

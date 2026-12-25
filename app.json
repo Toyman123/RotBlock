@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Stillwane",
+    "name": "RotBlock",
     "slug": "RotBlock",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -23,8 +23,8 @@
     "web": {
       "favicon": "./public/favicon.png",
       "output": "single",
-      "name": "Stillwane",
-      "shortName": "Stillwane",
+      "name": "RotBlock",
+      "shortName": "RotBlock",
       "themeColor": "#FAFAF8",
       "backgroundColor": "#FAFAF8"
     },
