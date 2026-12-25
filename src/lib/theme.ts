@@ -1,7 +1,7 @@
 import { useColorScheme } from 'react-native';
 
 /**
- * RotBlock design tokens: aged paper, dark brown ink, real film photos.
+ * Stillwane design tokens: aged paper, dark brown ink, real film photos.
  * `colors` is for things printed on paper (cards, sheets) and never changes.
  * `useGround()` is for text and lines that sit straight on the page, which
  * goes dark brown when the phone is in dark mode.

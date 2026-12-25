@@ -92,7 +92,7 @@ export default function Browse() {
           <Ionicons name={a.enabled ? 'shield-checkmark' : 'shield-outline'} size={15} color={a.enabled ? g.bg : g.ink} />
           <Text style={[s.shieldText, { color: a.enabled ? g.bg : g.ink }]}>{a.enabled ? `${activeRuleCount(a)} on` : 'Off'}</Text>
         </Press>
-        <Press onPress={() => router.back()} label="Back to RotBlock" depth={0.9} hitSlop={6} style={s.btn}>
+        <Press onPress={() => router.back()} label="Back to Stillwane" depth={0.9} hitSlop={6} style={s.btn}>
           <Ionicons name="close" size={24} color={g.ink} />
         </Press>
       </View>
@@ -102,7 +102,7 @@ export default function Browse() {
       {RNPlatform.OS === 'web' ? (
         <View style={s.webNote}>
           <Ionicons name="phone-portrait-outline" size={32} color={g.ink} />
-          <Text style={[s.webNoteTitle, { color: g.ink }]}>Open RotBlock on your phone</Text>
+          <Text style={[s.webNoteTitle, { color: g.ink }]}>Open Stillwane on your phone</Text>
           <Text style={[s.webNoteSub, { color: g.sub }]}>The filtered {p.name} browser runs inside the mobile app (Expo Go or a build). This web preview is for the UI only.</Text>
         </View>
       ) : (
@@ -118,7 +118,7 @@ export default function Browse() {
           onLoadStart={() => { setLoading(true); progress.setValue(0.1); }}
           onLoadProgress={({ nativeEvent }) => Animated.timing(progress, { toValue: nativeEvent.progress, duration: 150, useNativeDriver: true }).start()}
           onLoadEnd={() => setLoading(false)}
-          // Keep links inside RotBlock — never hand off to the real (unfiltered) app.
+          // Keep links inside Stillwane — never hand off to the real (unfiltered) app.
           onShouldStartLoadWithRequest={(req) => /^(https?|about|blob|data):/.test(req.url)}
           setSupportMultipleWindows={false}
           allowsBackForwardNavigationGestures

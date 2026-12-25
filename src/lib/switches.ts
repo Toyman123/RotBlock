@@ -24,7 +24,7 @@ export const LEGACY: Record<string, Legacy> = {
 /**
  * Reads the on/off switches out of untrusted settings: a #rb= link, which any
  * website can make, or what an older blocker saved. Returns null if they are not
- * RotBlock's own.
+ * Stillwane's own.
  *
  * Only the switches are ever used. Styles, patterns, wording and links are
  * rebuilt from the blocker's own rules, so none can be slipped in from outside.

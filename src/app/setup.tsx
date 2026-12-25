@@ -23,7 +23,7 @@ type Step = { title: string; lines: string[]; action?: { label: string; icon: ke
 const STEPS: Step[] = [
   {
     title: 'Get Userscripts (free)',
-    lines: ['It’s the app that lets RotBlock block things in Safari. Open it once after installing.'],
+    lines: ['It’s the app that lets Stillwane block things in Safari. Open it once after installing.'],
     action: { label: 'Open App Store', icon: 'download-outline', onPress: () => Linking.openURL(APP_STORE) },
   },
   {
@@ -38,13 +38,14 @@ const STEPS: Step[] = [
     lines: [
       'Tap below. Safari shows a page of code — that’s normal.',
       'Tap the puzzle piece (bottom-left) → Userscripts → Install.',
-      'Or type rotblock.vercel.app/install in Safari.',
+      'Or type stillwane.vercel.app/install in Safari.',
+      'Had RotBlock before? Delete its old script in the Userscripts app, so two blockers don’t run at once.',
     ],
     action: { label: 'Open blocker', icon: 'arrow-forward', onPress: () => openInSafari(viewUrl()) },
   },
   {
     title: 'Delete the real apps',
-    lines: ['Remove YouTube, Instagram and LinkedIn so links can’t jump into them. Open them from RotBlock instead.'],
+    lines: ['Remove YouTube, Instagram and LinkedIn so links can’t jump into them. Open them from Stillwane instead.'],
   },
 ];
 
@@ -77,7 +78,7 @@ export default function Setup() {
         <View style={[s.status, { borderColor: g.edge }, blocker.active && { borderColor: g.ink, backgroundColor: g.ink }]}>
           <Ionicons name={blocker.active ? 'checkmark-circle' : 'ellipse-outline'} size={20} color={blocker.active ? g.bg : g.sub} />
           <Text style={[s.statusText, { color: blocker.active ? g.bg : g.ink }]}>
-            {blocker.outdated ? 'Blocker works, but there’s a newer version. Do step 3 again to update it.' : blocker.active ? `Blocker active (v${blocker.version}) — you’re set` : isStandalone() ? 'To check the blocker, open rotblock.vercel.app in Safari' : 'Blocker not detected yet'}
+            {blocker.outdated ? 'Blocker works, but there’s a newer version. Do step 3 again to update it.' : blocker.active ? `Blocker active (v${blocker.version}) — you’re set` : isStandalone() ? 'To check the blocker, open stillwane.vercel.app in Safari' : 'Blocker not detected yet'}
           </Text>
         </View>
 
@@ -102,7 +103,7 @@ export default function Setup() {
 
         <Rise delay={140}>
           <Button text="I'm done" onPress={done} ground haptic="medium" style={{ marginTop: 22 }} />
-          <Text style={[s.note, { color: g.sub }]}>Check it worked: open YouTube from RotBlock. If the home feed is replaced by “What did you come here for?”, you’re set.</Text>
+          <Text style={[s.note, { color: g.sub }]}>Check it worked: open YouTube from Stillwane. If the home feed is replaced by “What did you come here for?”, you’re set.</Text>
           <Text style={[s.note, { color: g.sub }]}>Keep getting signed out? Make sure Safari isn’t on a Private tab (dark address bar), and sign in once in Safari itself — not in a pop-up with a “Done” button. Safari remembers it after that.</Text>
 
           <Press onPress={() => setShowAlt((v) => !v)} label="No Install button?" depth={0.98} style={s.altToggle}>
