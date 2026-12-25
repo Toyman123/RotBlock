@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>PayloadContent</key>
+	<array>
+		<dict>
+			<key>DNSSettings</key>
+			<dict>
+				<key>DNSProtocol</key>
+				<string>HTTPS</string>
+				<key>ServerAddresses</key>
+				<array>
+					<string>185.228.168.10</string>
+					<string>185.228.169.11</string>
+					<string>2a0d:2a00:1::1</string>
+					<string>2a0d:2a00:2::1</string>
+				</array>
+				<key>ServerURL</key>
+				<string>https://doh.cleanbrowsing.org/doh/adult-filter/</string>
+			</dict>
+			<key>PayloadDisplayName</key>
+			<string>RotBlock adult site filter</string>
+			<key>PayloadIdentifier</key>
+			<string>com.rotblock.filter.dns</string>
+			<key>PayloadType</key>
+			<string>com.apple.dnsSettings.managed</string>
+			<key>PayloadUUID</key>
+			<string>6E0C5A0B-52B6-4C0E-9F0B-6B5B1B9E7A11</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+		</dict>
+	</array>
+	<key>PayloadDescription</key>
+	<string>Blocks adult websites in every app by using CleanBrowsing's adult filter for DNS, and turns on SafeSearch for Google and Bing.</string>
+	<key>PayloadDisplayName</key>
+	<string>RotBlock adult site filter</string>
+	<key>PayloadIdentifier</key>
+	<string>com.rotblock.filter</string>
+	<key>PayloadOrganization</key>
+	<string>RotBlock</string>
+	<key>PayloadType</key>
+	<string>Configuration</string>
+	<key>PayloadUUID</key>
+	<string>B0B7B6F4-3B0F-4C39-8C55-0E6E3B0D2C42</string>
+	<key>PayloadVersion</key>
+	<integer>1</integer>
+</dict>
+</plist>

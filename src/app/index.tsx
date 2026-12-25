@@ -9,6 +9,7 @@ import { Button, CountUp, Grain, Page, Paper, Press, Rise, Toggle, Wordmark, buz
 import { PLATFORM_LIST, type AppId, type Platform } from '../lib/platforms';
 import { useBlocker } from '../lib/blocker';
 import { IS_WEB, isStandalone, launchApp } from '../lib/launch';
+import { LOCK_SUPPORTED, useLock } from '../lib/lock';
 import { activeRuleCount, sum, useStore } from '../lib/store';
 
 import { MINUTES_PER_BLOCK, colors as c, fonts as f, radius, useGround } from '../lib/theme';
@@ -165,7 +166,38 @@ function HomeTab({ onOpen }: { onOpen: (p: Platform) => void }) {
           ))}
         </Paper>
       </Rise>
+
+      {LOCK_SUPPORTED && (
+        <Rise delay={160} style={[s.wrap, { marginTop: 22 }]}>
+          <LockCard />
+        </Rise>
+      )}
     </>
+  );
+}
+
+/** Adult-site lock: opens the setup / 24-hour unlock screen. */
+function LockCard() {
+  const lock = useLock();
+  const status = lock.pending ? 'Finish setting it up'
+    : !lock.token ? 'Off. Once on, it takes 24 hours to undo.'
+      : lock.ticket ? 'Locked, unlock requested' : 'Locked';
+  return (
+    <Paper tilt={0.5}>
+      <View style={s.sectionHead}>
+        <Text style={s.section}>Whole phone</Text>
+      </View>
+      <View style={s.divider}>
+        <Press depth={0.99} onPress={() => router.push('/lock')} label={`Block adult sites. ${status}`} style={s.row}>
+          <Ionicons name={lock.token ? 'lock-closed' : 'lock-open-outline'} size={26} color={c.ink} />
+          <View style={{ flex: 1 }}>
+            <Text style={s.rowName}>Block adult sites</Text>
+            <Text style={s.rowSub}>{status}</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={c.sub} />
+        </Press>
+      </View>
+    </Paper>
   );
 }
 

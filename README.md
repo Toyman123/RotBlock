@@ -25,6 +25,22 @@ Both use one filter engine (`src/lib/engine.ts`) and one set of rules (`src/lib/
 | Instagram | Reels tab, shared Reels, Explore, home feed, or "messages only" |
 | LinkedIn  | Feed, promoted posts, red badges, or "messages only" |
 
+## Adult-site lock (iPhone)
+
+Home → **Block adult sites**. The blocking is done by iPhone's own Screen Time filter ("Limit Adult
+Websites"). RotBlock makes up the Screen Time passcode, walks you through typing it with decoy digits,
+then forgets it. To get it back you ask, and wait 24 hours.
+
+- `server/lock.mjs` (`/api/lock`) seals the passcode with AES-256-GCM and keeps time. It stores nothing;
+  the phone holds sealed text it can't read. Test with `npm test`.
+- It needs a `LOCK_SECRET` environment variable in Vercel. **Never change or delete it**: every existing
+  lock is sealed with it, and without it people can't recover their Screen Time passcode.
+- `public/rotblock-filter.mobileconfig` is an optional extra: CleanBrowsing's adult filter as the phone's
+  DNS. It covers other apps too, but iOS lets you remove it without a passcode.
+
+Limits: it can't filter what's inside apps (X, Reddit...), and adding an Apple Account for passcode
+recovery, or erasing the phone, gets around the wait.
+
 ## iPhone setup
 
 1. Open https://rotblock.vercel.app in Safari → Share → **Add to Home Screen**.
@@ -48,6 +64,7 @@ Project layout:
 
 - `src/app/` — screens (Expo Router): home/stats/settings, filters, setup guide, native browser
 - `src/lib/` — filter engine, platform rules, store, launch + blocker detection
+- `server/lock.mjs` — 24-hour lock for the Screen Time passcode
 - `scripts/build-userscript.mts` — builds the Safari blocker from the shared engine
 - `scripts/postexport.mjs` — moves font assets out of `node_modules/` (Vercel skips that folder)
 - `public/` — web shell, icons, manifest, Vercel config

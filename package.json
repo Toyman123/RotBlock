@@ -35,6 +35,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
+    "test": "node --test server/lock.test.mjs",
     "typecheck": "tsc --noEmit",
     "build:userscript": "node scripts/build-userscript.mts",
     "build:web": "node scripts/build-userscript.mts && expo export --platform web && node scripts/postexport.mjs",

@@ -28,6 +28,7 @@ export default function RootLayout() {
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: g.bg }, animation: 'slide_from_right' }}>
           <Stack.Screen name="index" />
           <Stack.Screen name="browse/[id]" options={{ animation: 'fade_from_bottom' }} />
+          <Stack.Screen name="lock" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="rules/[id]" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         </Stack>
       </StoreProvider>
