@@ -4,6 +4,21 @@ YouTube, Instagram and LinkedIn without Shorts, Reels or the endless feed.
 
 Live: **https://rotblock.vercel.app**
 
+## What came next: Parole
+
+RotBlock was my first try at cutting down on scrolling. I moved on to
+[Parole](https://github.com/Toyman123/parole) because I think it's the better idea:
+
+- **RotBlock blocks the same things no matter why you opened the app.** Parole asks what you have to do
+  today and why you want the app, then decides. Sometimes you have a good reason.
+- **On iPhone, RotBlock only works in Safari.** You have to install an extension and delete the real apps.
+  Parole is a native app designed to lock the real apps through Apple's Screen Time.
+- **RotBlock depends on how other sites are built.** When YouTube, Instagram or LinkedIn change their
+  pages, its filters can break. Parole doesn't touch their pages.
+
+Parole isn't finished: its real app locking is written but not yet tested on a phone. RotBlock still works
+as a web app, and it's where I learned React Native and Expo.
+
 ## How it works
 
 RotBlock is an Expo (React Native) app that ships two ways:
